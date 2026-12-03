@@ -26,6 +26,13 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   `import {a, b as c} from`, `import * as x from`, default imports, `export function|const|let|class`,
   `export default`, `export { a, b as c }` and dynamic `import()`. Don't use `export * from` or destructuring exports.
 
+## Git & collaboration
+
+- Repo: `github.com/0me1etteF1ipper/orbis`. Two humans push directly to `main`, and every push auto-deploys to
+  GitHub Pages (https://0me1ettef1ipper.github.io/orbis/). See CONTRIBUTING.md.
+- Agents never push, force-push or rewrite history unless the user asks. Before committing, `git pull --rebase`.
+  Keep commits small and descriptive. `dist/` is build output and is never committed.
+
 ## Layout & file ownership
 
 ```

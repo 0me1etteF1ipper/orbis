@@ -46,6 +46,11 @@ Settings). Dark and light themes are included.
 Regions: World (197 countries: 193 UN members, plus Vatican City, Palestine, Kosovo and Taiwan), Africa, Asia,
 Europe, North America, South America and Oceania (shown on a Pacific-centred map).
 
+## Collaborate
+
+Two of us push to `main`, and every push goes live on the site above. Read [CONTRIBUTING.md](CONTRIBUTING.md)
+for the 4-step routine (pull, change, commit, pull + push) and the golden rules.
+
 ## The agent team
 
 This project ships with a multi-agent setup for Claude Code (`.claude/agents/`):
