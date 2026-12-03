@@ -1,0 +1,77 @@
+# Orbis: learn the world, one country at a time
+
+A gamified geography trainer inspired by JetPunk's map quizzes. It adds spaced repetition, instant feedback,
+review maps and an Atlas study mode, so you learn from every miss.
+
+## Run it
+
+```bash
+cd "Geography game"
+python3 tools/serve.py          # then open http://localhost:8000
+```
+
+There is no install and no build step. It needs an internet connection the first time (fonts plus the d3/topojson
+libraries come from a CDN). Your progress is saved in your browser (localStorage).
+
+## Share it
+
+```bash
+python3 -I tools/bundle.py      # → dist/Orbis.zip (playable) + dist/Orbis-source.zip (full project)
+```
+
+`Orbis.zip` needs no Python or server: unzip it and double-click `index.html`. `START HERE.txt` inside explains
+the rest.
+
+## What's inside
+
+| Mode | How it works |
+|---|---|
+| **Name the Countries** | Type every country you can. The map fills in, grouped by continent. Names that are the start of a longer one (Niger → Nigeria) wait for Enter. |
+| **Find on the Map** | We name it, you click it. Misses tell you how far and in which direction. |
+| **Name the Highlighted** | A country lights up. Name it by typing or from 4 choices. |
+| **Flags · Capitals · Silhouettes** | Visual and recall drills with a learning fact after every answer. |
+| **Borders Blitz** | Each country you name also fills its neighbours. Cover the map before time runs out. |
+| **Mystery Country** | Hot/cold deduction. Every guess glows redder the closer it is. |
+| **Daily Challenge** | 10 mixed questions, the same all day, with bonus XP. |
+| **Smart Review** | Spaced repetition over everything you've missed or are due to revise. |
+| **Atlas** | Study mode: every country's flag, capital, neighbours, languages, ranks and your mastery. |
+| **Progress** | Level, streak heatmap, mastery world map, achievements and personal bests. |
+
+Gamification: XP with combo multipliers (×1.5 / ×2 / ×3), levels and ranks (Tourist → Atlas), a daily XP goal,
+day streaks, 19 achievements, stars and personal bests per quiz and region, plus confetti and sound (toggle it in
+Settings). Dark and light themes are included.
+
+Regions: World (197 countries: 193 UN members, plus Vatican City, Palestine, Kosovo and Taiwan), Africa, Asia,
+Europe, North America, South America and Oceania (shown on a Pacific-centred map).
+
+## The agent team
+
+This project ships with a multi-agent setup for Claude Code (`.claude/agents/`):
+
+| Agent | Model | Role |
+|---|---|---|
+| `geo-builder` | Opus (high effort) | implements features to the spec in `CLAUDE.md` |
+| `code-reviewer` | Opus (high effort) | read-only bug hunting: contract violations, leaks, edge cases |
+| `ui-designer` | Sonnet (high effort) | visual polish, layout, motion, copy |
+| `qa-tester` | Sonnet (medium effort) | plays the app in headless Chrome and reports reproducible bugs |
+| `data-curator` | Haiku (medium effort) | checks country names, aliases and capitals, then rebuilds `data/` |
+
+Reusable workflows (`.claude/workflows/`):
+
+- **`/ship-feature`**: build → review → fix → QA → polish for one feature. Example: *"Run /ship-feature with
+  feature: 'a Pin-the-country borderless map quiz with sudden death', files: ['js/quizzes/pin.js', 'css/modes/pin.css']"*
+  (a new mode also needs a registry entry in `js/quiz/registry.js` and a `<link>` for its CSS in `index.html`).
+- **`/review-app`**: a code, UX, data and runtime audit in parallel, merged into one prioritised report.
+
+`CLAUDE.md` is the shared spec every agent reads: architecture, core APIs, conventions and file ownership.
+
+## Tools
+
+- `tools/serve.py [port]`: a dev server with caching disabled.
+- `tools/shot.py`: headless Chrome for screenshots and scripted UI checks (`--nav`, `--js`, `--wait`, `--shot`).
+- `tools/build_data.py`: rebuilds `data/` from the open sources (`--fetch DIR`, `--build DIR .`, `--flags .`).
+
+## Data & licences
+
+Map shapes: Natural Earth 1:50m (public domain) via world-atlas (ISC). Country facts: mledoze/countries (ODbL).
+Population: World Bank (CC BY 4.0). Capital coordinates: Natural Earth populated places. Flags: flag-icons (MIT).

@@ -1,0 +1,10 @@
+# Build output: regenerate with `python3 -I tools/bundle.py`
+dist/
+
+# Per-machine Claude Code settings (local permissions)
+.claude/settings.local.json
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store

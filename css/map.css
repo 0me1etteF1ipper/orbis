@@ -1,0 +1,290 @@
+/* ==========================================================================
+   WorldMap styles. Country states are CSS classes "is-<state>" applied to
+   both the <path class="country"> and the tiny-country dot <g class="tiny">.
+   ========================================================================== */
+
+.map-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--ocean-2);
+  border: 1px solid var(--border);
+}
+
+.worldmap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-sphere {
+  fill: var(--ocean);
+}
+.map-graticule {
+  fill: none;
+  stroke: var(--graticule);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.territory {
+  fill: var(--territory);
+  stroke: var(--land-stroke);
+  stroke-width: 0.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.country {
+  fill: var(--land);
+  stroke: var(--land-stroke);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.25s ease;
+}
+.is-interactive .country:not(.is-out) {
+  cursor: pointer;
+}
+.is-interactive .country:not(.is-out):hover {
+  fill: var(--land-hover);
+}
+.country.is-out {
+  fill: var(--land-out);
+}
+
+.country.is-correct {
+  fill: var(--m-correct);
+}
+.country.is-found {
+  fill: color-mix(in srgb, var(--m-correct) 72%, var(--land));
+}
+.country.is-neighbor {
+  fill: color-mix(in srgb, var(--m-correct) 42%, var(--land));
+}
+.country.is-missed {
+  fill: var(--m-missed);
+}
+.country.is-target {
+  fill: var(--m-target);
+  animation: target-glow 1.6s ease-in-out infinite;
+}
+.country.is-active,
+.country.is-selected {
+  fill: var(--m-active);
+}
+.country.is-hint {
+  fill: color-mix(in srgb, var(--m-hint) 50%, var(--land));
+  stroke: var(--m-hint);
+  stroke-width: 1.6;
+}
+.country.is-dim {
+  fill: var(--m-dim);
+}
+.country.flash-wrong {
+  fill: var(--m-missed) !important;
+}
+.country.flash-good {
+  fill: var(--m-correct) !important;
+}
+.is-interactive .country.is-correct:not(.is-out):hover {
+  fill: color-mix(in srgb, var(--m-correct) 82%, white);
+}
+.is-interactive .country.is-missed:not(.is-out):hover {
+  fill: color-mix(in srgb, var(--m-missed) 82%, white);
+}
+
+@keyframes target-glow {
+  0%,
+  100% {
+    fill: var(--m-target);
+  }
+  50% {
+    fill: color-mix(in srgb, var(--m-target) 65%, white);
+  }
+}
+
+.is-borderless .country {
+  stroke: none;
+}
+
+/* --------------------------------------------------------------- tiny countries */
+
+.tiny-hit {
+  fill: transparent;
+}
+.tiny-dot {
+  fill: var(--land);
+  stroke: var(--dot-ring);
+  stroke-width: 1;
+  transition: fill 0.25s ease;
+}
+.tiny.is-big .tiny-dot,
+.tiny.is-big .tiny-hit {
+  display: none;
+}
+.is-interactive .tiny:not(.is-out) {
+  cursor: pointer;
+}
+.is-interactive .tiny:not(.is-out):hover .tiny-dot {
+  fill: var(--land-hover);
+  stroke: var(--text);
+}
+.tiny.is-out .tiny-dot {
+  opacity: 0.35;
+}
+.tiny.is-correct .tiny-dot {
+  fill: var(--m-correct);
+}
+.tiny.is-found .tiny-dot {
+  fill: color-mix(in srgb, var(--m-correct) 72%, var(--land));
+}
+.tiny.is-neighbor .tiny-dot {
+  fill: color-mix(in srgb, var(--m-correct) 42%, var(--land));
+}
+.tiny.is-missed .tiny-dot,
+.tiny.flash-wrong .tiny-dot {
+  fill: var(--m-missed);
+}
+.tiny.is-target .tiny-dot {
+  fill: var(--m-target);
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.tiny.is-active .tiny-dot,
+.tiny.is-selected .tiny-dot {
+  fill: var(--m-active);
+}
+.tiny.is-hint .tiny-dot {
+  fill: var(--m-hint);
+}
+.tiny.is-dim .tiny-dot {
+  fill: var(--m-dim);
+}
+.tiny.flash-good .tiny-dot {
+  fill: var(--m-correct);
+}
+
+/* --------------------------------------------------------------- overlay */
+
+.marker circle {
+  fill: var(--m-target);
+  stroke: var(--ocean);
+  stroke-width: 1.5;
+}
+.marker.capital circle {
+  fill: #fff;
+  stroke: var(--m-missed);
+  stroke-width: 2.5;
+}
+.marker.guess circle {
+  fill: var(--m-active);
+}
+.marker-label,
+.marker-label-halo,
+.map-label text {
+  font: 700 12px var(--font);
+}
+.marker-label,
+.map-label .label-text {
+  fill: var(--text);
+}
+.marker-label-halo,
+.map-label .label-halo {
+  fill: none;
+  stroke: var(--halo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.map-line {
+  fill: none;
+  stroke: var(--m-target);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.pulse circle {
+  fill: none;
+  stroke: var(--m-target);
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-pulse 1.2s ease-out 2;
+}
+.pulse .pulse-2 {
+  animation-delay: 0.35s;
+}
+.pulse.pulse-good circle {
+  stroke: var(--m-correct);
+}
+.pulse.pulse-bad circle {
+  stroke: var(--m-missed);
+}
+@keyframes map-pulse {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------- tooltip + controls */
+
+.map-tip {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(8, 13, 27, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  box-shadow: var(--shadow-1);
+}
+.map-tip.show {
+  opacity: 1;
+  transform: none;
+}
+
+.map-controls {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.map-ctl {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-2);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.map-ctl:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}

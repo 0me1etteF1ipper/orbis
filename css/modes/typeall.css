@@ -1,0 +1,90 @@
+/* "Name the Countries" (typeall) */
+
+.typeall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+}
+.typeall-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.typeall-map {
+  flex: 1;
+  min-height: 320px;
+}
+.typeall-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.group-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+.group-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.group-bar {
+  height: 4px;
+  margin: 6px 0 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.group-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--m-correct);
+  transition: width 0.4s ease;
+}
+.group.is-complete .group-name {
+  color: var(--good);
+}
+.group-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.found-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 600;
+  animation: pop 0.3s ease both;
+}
+
+@media (max-width: 960px) {
+  .typeall {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .typeall-side {
+    max-height: 220px;
+  }
+}
