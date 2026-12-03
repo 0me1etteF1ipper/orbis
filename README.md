@@ -1,5 +1,7 @@
 # Orbis: learn the world, one country at a time
 
+**Play online: https://0me1ettef1ipper.github.io/orbis/**
+
 A gamified geography trainer inspired by JetPunk's map quizzes. It adds spaced repetition, instant feedback,
 review maps and an Atlas study mode, so you learn from every miss.
 
