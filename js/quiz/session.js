@@ -1,9 +1,11 @@
 /**
- * QuizSession — shared quiz chrome (HUD, timer, combo, XP, pause, give up) and scoring.
+ * QuizSession — shared quiz chrome (HUD, timer, in-a-row counter, pause, give up) and scoring.
+ * (No XP, levels or stars: removed at the user's request; personal bests and streaks remain.)
  * Engines never touch the store directly for answers; they call the session:
  *
  *   session.begin({ total, timeLimit, onTimeUp, showCombo, scoreLabel })
- *   session.correct({ id, skill, points, anchor })   → xp gained (combo multiplier applied)
+ *   session.correct({ id, skill, anchor })          → records the answer (+ review schedule when skill+id);
+ *                                                     a legacy `points` field is accepted and ignored
  *   session.wrong({ id, skill, anchor })
  *   session.setScore(score, total?)                    → updates the HUD progress
  *   session.setStatus('Attempt 2 of 3')                → small line under the HUD title
@@ -19,7 +21,6 @@ import { floatText, toast } from '../core/fx.js';
 import { regionOf } from '../core/data.js';
 import { MODE_LABELS } from './registry.js';
 
-export const comboMult = (c) => (c >= 20 ? 3 : c >= 10 ? 2 : c >= 5 ? 1.5 : 1);
 const comboLevel = (c) => (c >= 20 ? 3 : c >= 10 ? 2 : c >= 5 ? 1 : 0);
 
 export class QuizSession {
@@ -34,7 +35,6 @@ export class QuizSession {
     this.score = 0;
     this.combo = 0;
     this.maxCombo = 0;
-    this.xp = 0;
     this.correctCount = 0;
     this.wrongCount = 0;
     this.started = false;
@@ -45,6 +45,7 @@ export class QuizSession {
     this._t0 = 0;
     this._timer = null;
     this.onGiveUp = null;
+    this.titleOverride = config.title || null;
     this._onKey = (e) => this._key(e);
   }
 
@@ -57,7 +58,6 @@ export class QuizSession {
     this.showCombo = showCombo;
     this.scoreLabel = scoreLabel;
     this.showScore = showScore;
-    this.levelStart = store.levelInfo();
     this._renderHUD();
     this.started = true;
     this._t0 = performance.now();
@@ -161,24 +161,20 @@ export class QuizSession {
 
   /* ---------------------------------------------------------------- scoring */
 
-  correct({ id = null, skill = null, points = 10, anchor = null } = {}) {
+  correct({ id = null, skill = null, anchor = null } = {}) {
     this.combo++;
     this.correctCount++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
-    const mult = comboMult(this.combo);
-    const xp = Math.round(points * mult);
-    this.xp += xp;
     if (skill && id) store.recordAnswer(skill, id, true);
     else store.recordPlainAnswer(true);
-    store.addXP(xp, 'answer');
     sfx.correct();
-    if ([5, 10, 20].includes(this.combo)) {
+    if ([5, 10, 20, 50].includes(this.combo)) {
       setTimeout(() => sfx.combo(this.combo), 120);
-      toast({ title: `Combo ×${comboMult(this.combo)}!`, msg: `${this.combo} in a row. XP boosted.`, icon: 'flame', kind: 'gold', timeout: 1800 });
+      toast({ title: `${this.combo} in a row!`, msg: this.combo >= 20 ? 'Unstoppable. Keep it going!' : 'You are on fire. Keep it going!', icon: 'flame', kind: 'gold', timeout: 1800 });
     }
-    floatText(`+${xp} XP`, anchor || this.els?.xp || this.hud, { cls: mult > 1 ? 'xp-hot' : 'xp' });
+    floatText('✓', anchor || this.els?.combo || this.hud, { cls: 'good' });
     this._updateHUD(true);
-    return xp;
+    return 0;
   }
 
   wrong({ id = null, skill = null, anchor = null } = {}) {
@@ -189,7 +185,7 @@ export class QuizSession {
     else store.recordPlainAnswer(false);
     sfx.wrong();
     if (anchor) floatText('✗', anchor, { cls: 'bad' });
-    if (lost >= 5) toast({ msg: `Combo lost at ${lost}`, icon: 'flame', kind: 'bad', timeout: 1500 });
+    if (lost >= 5) toast({ msg: `Your run of ${lost} in a row ended. Fresh start!`, icon: 'flame', kind: 'bad', timeout: 1500 });
     this._updateHUD(false);
   }
 
@@ -205,6 +201,16 @@ export class QuizSession {
     this._updateHUD();
   }
 
+  /** Retitle the HUD and results (e.g. a community list's name). */
+  setTitle(title, sub = null) {
+    this.titleOverride = title;
+    if (sub != null) this.subOverride = sub;
+    if (this.els) {
+      this.els.name.textContent = title;
+      if (sub != null) this.els.sub.textContent = sub;
+    }
+  }
+
   setStatus(text) {
     if (this.els) this.els.status.textContent = text || '';
   }
@@ -217,25 +223,14 @@ export class QuizSession {
     this.finished = true;
     window.removeEventListener('keydown', this._onKey);
     const timeMs = Math.round(this.elapsedMs);
-    const bonuses = [];
-    if (!gaveUp && total > 0) bonuses.push({ label: 'Completed', xp: 20 });
-    if (total >= 5 && score === total) bonuses.push({ label: 'Perfect score', xp: 50 });
-    if (this.config.daily && !store.dailyDone()) bonuses.push({ label: 'Daily challenge', xp: 50 });
-    const bonusXP = bonuses.reduce((n, b) => n + b.xp, 0);
-    if (bonusXP) store.addXP(bonusXP, 'bonus');
     const result = {
-      quizId: this.quiz.id, region: this.config.region, mode: this.config.mode,
-      score, total, timeMs, gaveUp, metric, maxCombo: this.maxCombo,
-      xpEarned: this.xp + bonusXP, daily: !!this.config.daily,
+      // List quizzes keep their bests per list ("list:<key>") instead of per region.
+      quizId: this.quiz.id, region: this.config.list ? `list:${this.config.list}` : this.config.region, mode: this.config.mode,
+      score, total, timeMs, gaveUp, metric, maxCombo: this.maxCombo, daily: !!this.config.daily,
     };
     const summary = store.recordQuiz(result);
-    if (summary.newBest) {
-      store.addXP(25, 'best');
-      bonuses.push({ label: 'New personal best', xp: 25 });
-      result.xpEarned += 25;
-    }
     sfx.finish();
-    this.onFinish({ result, summary, bonuses, answerXP: this.xp, missed, mapStates, details, levelBefore: this.levelStart, levelAfter: store.levelInfo() });
+    this.onFinish({ result, summary, missed, mapStates, details, title: this.titleOverride || null });
   }
 
   destroy() {
@@ -249,7 +244,7 @@ export class QuizSession {
   _renderHUD() {
     const q = this.quiz;
     const c = this.config;
-    const sub = [q.regions ? regionOf(c.region).label : null, c.mode ? MODE_LABELS[c.mode] : null, c.daily ? 'Today' : null]
+    const sub = [q.regions ? regionOf(c.region).label : null, q.modeLabel || (c.mode ? MODE_LABELS[c.mode] : null), c.daily ? 'Today' : null]
       .filter(Boolean).join(' · ');
     const els = {};
     els.time = h('span.hud-time-text', '0:00');
@@ -261,11 +256,9 @@ export class QuizSession {
       h('div.hud-score-line', els.scoreNum, els.scoreTotal),
       h('div.hud-bar', els.bar));
     els.comboCount = h('span.combo-count', '0');
-    els.comboMult = h('span.combo-mult', '×1');
+    els.comboMult = h('span.combo-mult', 'in a row');
     els.combo = h('div.hud-stat.hud-combo', { title: 'Combo: answers in a row', dataset: { level: '0' } },
       icon('flame', { size: 16 }), els.comboCount, els.comboMult);
-    els.xpText = h('span', '+0');
-    els.xp = h('div.hud-stat.hud-xp', { title: 'XP earned this quiz' }, icon('zap', { size: 16 }), els.xpText);
     els.status = h('div.hud-status');
     els.pauseBtn = h('button.btn.btn-icon.btn-ghost', { type: 'button', title: 'Pause (Esc)', 'aria-label': 'Pause', onclick: () => this.togglePause() }, icon('pause'));
     els.giveUpBtn = h('button.btn.btn-ghost.btn-sm.hud-giveup', { type: 'button', onclick: () => this.giveUp() }, icon('eye', { size: 16 }), h('span', 'Give up'));
@@ -274,8 +267,8 @@ export class QuizSession {
         h('button.btn.btn-icon.btn-ghost.hud-quit', { type: 'button', title: 'Quit to home', 'aria-label': 'Quit', onclick: () => this.quit() }, icon('arrow-left')),
         h('div.hud-title',
           h(`div.hud-icon.hue-${q.hue}`, icon(q.icon, { size: 20 })),
-          h('div.hud-title-text', h('div.hud-name', q.title), h('div.hud-sub', sub), els.status)),
-        h('div.hud-stats', els.timer, this.showScore !== false ? els.score : null, this.showCombo ? els.combo : null, els.xp),
+          h('div.hud-title-text', (els.name = h('div.hud-name', this.titleOverride || q.title)), (els.sub = h('div.hud-sub', this.subOverride || sub)), els.status)),
+        h('div.hud-stats', els.timer, this.showScore !== false ? els.score : null, this.showCombo ? els.combo : null),
         h('div.hud-actions', els.pauseBtn, els.giveUpBtn)));
     this.els = els;
     this._updateHUD();
@@ -288,9 +281,7 @@ export class QuizSession {
     els.scoreTotal.textContent = this.total ? `/ ${this.total}` : '';
     els.bar.style.width = `${this.total ? Math.min(100, (this.score / this.total) * 100) : 0}%`;
     els.comboCount.textContent = this.combo;
-    els.comboMult.textContent = `×${comboMult(this.combo)}`;
     els.combo.dataset.level = comboLevel(this.combo);
-    els.xpText.textContent = `+${this.xp}`;
     if (bump === true) {
       els.score.classList.remove('bump');
       void els.score.offsetWidth;

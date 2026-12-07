@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
 """
-Package Orbis so it runs by double-clicking index.html (no server, no install).
+Package Orbis as a download-and-run app for Windows and Linux (macOS works too). No install, no server.
 
-    python3 -I tools/bundle.py            # → dist/Orbis/ + dist/Orbis.zip + dist/Orbis-source.zip
+    python3 -I tools/bundle.py            # → dist/Orbis/  and  dist/Orbis.zip
 
-Why: browsers refuse ES-module imports and fetch() on file:// pages. This script
-  1. bundles every module under js/ into one classic script (js/orbis.bundle.js) with a tiny
+The zip contains:
+    Orbis/Start Orbis.cmd     Windows: double-click → opens Orbis in its own app window (Edge or Chrome)
+    Orbis/start-orbis.sh      Linux/macOS: run it → app window (Chrome, Chromium, Edge or Brave; Flatpak too)
+    Orbis/START HERE.txt      instructions for players
+    Orbis/app/index.html      the app itself (also works by double-clicking it in any browser)
+
+Why a bundle: browsers refuse ES-module imports and fetch() on file:// pages. So this script
+  1. bundles every module under js/ into one classic script (app/js/orbis.bundle.js) with a tiny
      CommonJS-style loader (dynamic import() calls are routed through it too),
-  2. embeds data/*.json as window.__ORBIS_DATA__ in data/orbis-data.js,
-  3. copies css/ and assets/, rewrites index.html to load the bundle (all scripts deferred),
-  4. zips the playable app (Orbis.zip) and the full source project (Orbis-source.zip).
-Only d3/topojson (jsDelivr) and the Google fonts still come from the internet.
+  2. embeds data/*.json as window.__ORBIS_DATA__ in app/data/orbis-data.js,
+  3. copies css/, assets/ and vendor/ (d3 + topojson-client, so it works offline), and rewrites
+     index.html to load everything with deferred classic scripts,
+  4. adds the launchers + START HERE and zips it (launchers keep their executable bit).
+Only the Google Fonts come from the internet (offline the app falls back to system fonts).
+GitHub Actions (.github/workflows/release.yml) runs this on every push to main and publishes dist/Orbis.zip
+as the "latest" release.
 """
 import json
 import os
@@ -21,7 +30,8 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
-APP = os.path.join(DIST, 'Orbis')
+OUT = os.path.join(DIST, 'Orbis')
+APP = os.path.join(OUT, 'app')
 
 IMPORT_RE = re.compile(r"^[ \t]*import\s+(?P<clause>[\w*{}\s,$]+?)\s+from\s+(?P<q>['\"])(?P<spec>[^'\"]+)(?P=q)\s*;?[ \t]*$", re.M)
 SIDE_IMPORT_RE = re.compile(r"^[ \t]*import\s+(?P<q>['\"])(?P<spec>[^'\"]+)(?P=q)\s*;?[ \t]*$", re.M)
@@ -30,6 +40,8 @@ EXPORT_DEFAULT_RE = re.compile(r"^(?P<ind>[ \t]*)export\s+default\s+", re.M)
 EXPORT_LIST_RE = re.compile(r"^[ \t]*export\s*\{(?P<names>[^}]*)\}\s*;?[ \t]*$", re.M)
 DYN_IMPORT_RE = re.compile(r"(?<![\w$.])import\(")
 
+
+# ---------------------------------------------------------------------------------------------- bundler
 
 def resolve(from_path, spec):
     parts = from_path.split('/')[:-1]
@@ -125,7 +137,6 @@ def bundle():
         out.append(f"__defs[{json.dumps(path)}] = function (exports, require) {{\n{body}\n}};")
     out.append("require('js/main.js');")
     out.append('})();')
-    # cycle check (static imports): cycles would see partially-initialised exports
     state = {}
 
     def visit(n, stack):
@@ -143,12 +154,117 @@ def bundle():
     return '\n'.join(out), len(modules)
 
 
+# ---------------------------------------------------------------------------------------------- launchers
+
+WINDOWS_CMD = r'''@echo off
+rem Orbis - opens the geography trainer in its own app window (Microsoft Edge or Google Chrome).
+rem If nothing happens, open the "app" folder and double-click index.html instead.
+setlocal
+set "APP=%~dp0app\index.html"
+if not exist "%APP%" (
+  echo Orbis could not find app\index.html next to this file.
+  echo Please unzip the whole Orbis folder first, then run this file again.
+  pause
+  exit /b 1
+)
+set "URL=file:///%APP:\=/%"
+for %%B in ("%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe" "%LocalAppData%\Microsoft\Edge\Application\msedge.exe" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" "%LocalAppData%\Google\Chrome\Application\chrome.exe" "%ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe" "%LocalAppData%\BraveSoftware\Brave-Browser\Application\brave.exe") do (
+  if exist %%B (
+    start "" %%B --app="%URL%" --window-size=1360,860
+    exit /b 0
+  )
+)
+rem No Edge or Chrome found: open Orbis in the default browser instead.
+start "" "%APP%"
+'''
+
+LINUX_SH = r'''#!/bin/sh
+# Orbis - opens the geography trainer in its own app window (Chrome, Chromium, Edge or Brave).
+# Start it from your file manager (right-click > "Run as a Program") or from a terminal:  ./start-orbis.sh
+# Also works on macOS. Set ORBIS_DRY_RUN=1 to print the command instead of running it.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+APP="$DIR/app/index.html"
+if [ ! -f "$APP" ]; then
+  echo "Orbis could not find app/index.html next to this script. Unzip the whole Orbis folder first." >&2
+  exit 1
+fi
+URL="file://$(printf '%s' "$APP" | sed -e 's/%/%25/g' -e 's/ /%20/g' -e 's/#/%23/g' -e 's/?/%3F/g')"
+SIZE="--window-size=1360,860"
+
+run() {
+  if [ -n "$ORBIS_DRY_RUN" ]; then echo "$@"; exit 0; fi
+  nohup "$@" >/dev/null 2>&1 &
+  exit 0
+}
+
+if [ "$(uname)" = "Darwin" ]; then
+  for a in "Google Chrome" "Microsoft Edge" "Brave Browser" "Chromium"; do
+    if open -Ra "$a" >/dev/null 2>&1; then run open -na "$a" --args --app="$URL" $SIZE; fi
+  done
+  run open "$APP"
+fi
+
+for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser brave vivaldi; do
+  if command -v "$b" >/dev/null 2>&1; then run "$b" --app="$URL" $SIZE; fi
+done
+
+# Flatpak browsers are sandboxed: give them read access to this folder and their own Orbis profile.
+if command -v flatpak >/dev/null 2>&1; then
+  for id in com.google.Chrome org.chromium.Chromium com.microsoft.Edge com.brave.Browser; do
+    if flatpak info "$id" >/dev/null 2>&1; then
+      PROFILE="$HOME/.var/app/$id/data/orbis-app-profile"
+      mkdir -p "$PROFILE"
+      run flatpak run --filesystem="$DIR:ro" "$id" --app="$URL" $SIZE --user-data-dir="$PROFILE" --no-first-run --no-default-browser-check
+    fi
+  done
+fi
+
+if command -v xdg-open >/dev/null 2>&1; then run xdg-open "$APP"; fi
+echo "Open this file in your web browser: $APP"
+'''
+
+START_HERE = """ORBIS: learn the world, one country at a time
+==================================================
+
+1. UNZIP the whole Orbis folder somewhere (Desktop is fine). Don't run it from inside the zip.
+
+2. START IT
+   Windows:  double-click  "Start Orbis.cmd"
+             (If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
+              It only opens Orbis in Microsoft Edge or Google Chrome.)
+   Linux:    right-click  "start-orbis.sh"  >  "Run as a Program"
+             (or in a terminal:  ./start-orbis.sh )
+   macOS:    run  ./start-orbis.sh  in Terminal, or open  app/index.html
+   Any OS:   you can always just double-click  app/index.html  to play in your browser.
+
+   Orbis opens in its own window, like an app. It works offline (only the fonts need internet).
+   Your progress is saved on this computer.
+
+WHAT TO PLAY
+  * Name the Countries: type every country you know; the map fills in as you go.
+  * Find on the Map, Name the Highlighted, Flags, Capitals, Silhouettes.
+  * Borders Blitz, Neighbours and Grow the Map: build the map through borders.
+  * Mystery Country: hot/cold guessing.
+  * Daily Challenge and Smart Review (it brings back what you missed at the right time).
+  * Atlas: explore every country's flag, capital, neighbours and facts.
+
+TIPS
+  * Pick a region with the chips above the quiz cards (World, Africa, Europe...).
+  * Typing is forgiving: spaces and accents don't matter, and UK, USA, DRC, S Korea... all work.
+  * "UK" waits a moment in case you're typing "Ukraine": press Enter or space to confirm.
+  * Esc pauses a quiz. "Give up" shows you the answers on a review map.
+  * Settings (slider icon, top right): light/dark theme and sound.
+"""
+
+
+# ---------------------------------------------------------------------------------------------- build
+
 def build_app():
-    shutil.rmtree(APP, ignore_errors=True)
+    shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(os.path.join(APP, 'js'))
     os.makedirs(os.path.join(APP, 'data'))
-    shutil.copytree(os.path.join(ROOT, 'css'), os.path.join(APP, 'css'))
-    shutil.copytree(os.path.join(ROOT, 'assets'), os.path.join(APP, 'assets'))
+    for d in ('css', 'assets', 'vendor'):
+        shutil.copytree(os.path.join(ROOT, d), os.path.join(APP, d))
     code, n = bundle()
     open(os.path.join(APP, 'js', 'orbis.bundle.js'), 'w', encoding='utf-8').write(code)
     countries = json.load(open(os.path.join(ROOT, 'data', 'countries.json'), encoding='utf-8'))
@@ -158,65 +274,45 @@ def build_app():
         json.dump({'countries': countries, 'topo': topo}, f, ensure_ascii=False, separators=(',', ':'))
         f.write(';\n')
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    html = html.replace('<script src="https://cdn.jsdelivr.net/npm/d3@', '<script defer src="https://cdn.jsdelivr.net/npm/d3@')
-    html = html.replace('<script src="https://cdn.jsdelivr.net/npm/topojson-client@', '<script defer src="https://cdn.jsdelivr.net/npm/topojson-client@')
+    for lib in ('vendor/d3.min.js', 'vendor/topojson-client.min.js'):
+        tag = f'<script src="{lib}"></script>'
+        assert tag in html, f'index.html: {tag} not found'
+        html = html.replace(tag, f'<script defer src="{lib}"></script>')
     old = '<script type="module" src="js/main.js"></script>'
     assert old in html, 'index.html entry script not found'
     html = html.replace(old, '<script defer src="data/orbis-data.js"></script>\n  <script defer src="js/orbis.bundle.js"></script>')
     open(os.path.join(APP, 'index.html'), 'w', encoding='utf-8').write(html)
-    open(os.path.join(APP, 'START HERE.txt'), 'w', encoding='utf-8').write(START_HERE)
-    print(f'app: {n} modules bundled → {os.path.relpath(APP, ROOT)}')
+    with open(os.path.join(OUT, 'Start Orbis.cmd'), 'w', encoding='utf-8', newline='\r\n') as f:
+        f.write(WINDOWS_CMD)
+    with open(os.path.join(OUT, 'start-orbis.sh'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(LINUX_SH)
+    os.chmod(os.path.join(OUT, 'start-orbis.sh'), 0o755)
+    with open(os.path.join(OUT, 'START HERE.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
+        f.write(START_HERE)
+    print(f'app: {n} modules bundled → {os.path.relpath(OUT, ROOT)}')
 
 
-START_HERE = """ORBIS: learn the world, one country at a time
-==================================================
-
-HOW TO OPEN
-  1. Unzip this folder anywhere (Desktop is fine). Don't open it from inside the zip.
-  2. Double-click  index.html. It opens in your web browser (Chrome, Edge, Firefox or Safari).
-  3. That's it. No install needed.
-
-Needs an internet connection (the map library and fonts load online).
-Your progress (XP, streaks, best scores) is saved in your browser on this laptop.
-
-WHAT TO PLAY
-  * Name the Countries: type every country you know; the map fills in as you go.
-  * Borders Blitz: each country you name also fills in its neighbours. Beat the clock!
-  * Progress: levels, streaks, achievements and your personal bests.
-  More modes (flags, capitals, find-on-map, mystery country, daily challenge, atlas) are on the way.
-
-TIPS
-  * Pick a region with the chips above the quiz cards (World, Africa, Europe...).
-  * Exact names are accepted instantly (no Enter needed). Common alternatives work too: UK, USA, DRC, Ivory Coast...
-  * Esc pauses a quiz. "Give up" shows you the answers on a review map.
-  * Settings (slider icon, top right): light/dark theme, sound, daily goal.
-
-If the page says the map libraries did not load, check your internet connection and reload.
-"""
-
-SOURCE_EXCLUDE_DIRS = {'.git', 'dist', '__pycache__', 'node_modules'}
-SOURCE_EXCLUDE_FILES = {'.claude/settings.local.json'}
-
-
-def zip_dir(src_dir, zip_path, arc_root):
+def zip_app(zip_path):
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for dirpath, dirnames, files in os.walk(src_dir):
-            rel_dir = os.path.relpath(dirpath, src_dir).replace(os.sep, '/')
-            dirnames[:] = sorted(d for d in dirnames if d not in SOURCE_EXCLUDE_DIRS)
+        for dirpath, dirnames, files in os.walk(OUT):
+            dirnames.sort()
             for f in sorted(files):
-                rel = (f if rel_dir == '.' else f'{rel_dir}/{f}')
-                if rel in SOURCE_EXCLUDE_FILES or f.endswith('.pyc'):
-                    continue
-                z.write(os.path.join(dirpath, f), f'{arc_root}/{rel}')
+                full = os.path.join(dirpath, f)
+                arc = 'Orbis/' + os.path.relpath(full, OUT).replace(os.sep, '/')
+                info = zipfile.ZipInfo.from_file(full, arc)
+                info.create_system = 3  # Unix, so the executable bit below is honoured on Linux/macOS
+                mode = 0o755 if f.endswith('.sh') else 0o644
+                info.external_attr = (0o100000 | mode) << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                with open(full, 'rb') as fh:
+                    z.writestr(info, fh.read())
     return os.path.getsize(zip_path)
 
 
 def main():
     build_app()
-    a = zip_dir(APP, os.path.join(DIST, 'Orbis.zip'), 'Orbis')
-    s = zip_dir(ROOT, os.path.join(DIST, 'Orbis-source.zip'), 'Orbis-source')
-    print(f'dist/Orbis.zip         {a / 1e6:.1f} MB  (playable: unzip, double-click index.html)')
-    print(f'dist/Orbis-source.zip  {s / 1e6:.1f} MB  (full project: code, tools, CLAUDE.md, agent team)')
+    size = zip_app(os.path.join(DIST, 'Orbis.zip'))
+    print(f'dist/Orbis.zip  {size / 1e6:.1f} MB  (unzip → Start Orbis.cmd on Windows, start-orbis.sh on Linux)')
 
 
 if __name__ == '__main__':

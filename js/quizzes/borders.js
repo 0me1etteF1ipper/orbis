@@ -7,20 +7,20 @@
  * Naming a covered-but-unnamed country is allowed (it spreads further); naming an already named one is not.
  * Score = covered / total, and fewer guesses is better (metric "Guesses", lower is better).
  *
- * Typing mirrors typeall: exact names auto-accept unless they are also the start of another open answer
- * (Niger → Nigeria), in which case Enter or a short pause accepts. Real countries outside the pool are explained
- * ("has no land borders here") instead of being silently ignored.
+ * Typing uses the shared answer box (js/quiz/answer-input.js), like typeall: forgiving names and abbreviations,
+ * a wait on "UK"-style prefixes, absorbing the rest of long names, "which Congo?", and Enter on near-miss
+ * spellings. Real countries outside the pool are explained ("has no land borders here") instead of ignored.
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { geo, REGIONS, countriesIn, flagUrl, mapOptionsForRegion, regionOf, haversine } from '../core/data.js';
-import { norm, editDistance } from '../core/match.js';
+import { norm } from '../core/match.js';
+import { attachAnswerInput, orList } from '../quiz/answer-input.js';
 import { WorldMap } from '../map/worldmap.js';
 import { shuffle } from '../core/rng.js';
 
 const COMBO_DECAY_MS = 10000;
-const AMBIGUOUS_WAIT_MS = 1400;
-const POINTS = 3; // XP per newly covered country
+const POINTS = 3; // legacy scoring weight (ignored by the session: XP was removed)
 const HINT_POINTS = 1; // … when the named country was revealed by a hint
 const WAVE_STEP_MS = 45; // stagger of the neighbour fill animation
 const LINK_MS = 1500; // how long the link lines stay on the map
@@ -120,7 +120,6 @@ export default {
     const open = new Set(poolIds); // not named yet: still valid answers (drives the ambiguity wait)
     const hinted = new Set();
     const timers = new Set();
-    let idleTimer = null;
     let lastCorrect = performance.now();
     let bestGain = 0;
     let bestEntry = null;
@@ -304,8 +303,7 @@ export default {
     }
 
     /* ---------- answering */
-    function accept(id) {
-      clearTimeout(idleTimer);
+    function accept(id, how = 'exact') {
       const c = geo.byId.get(id);
       const wasCovered = covered.has(id);
       guessed.add(id);
@@ -343,7 +341,8 @@ export default {
         say(h('span', icon('info', { size: 16 }), ` ${c.name} adds no new ground: its neighbours were already covered.`), 'is-warn');
       } else {
         const extra = spread.length ? ` and ${spread.length} neighbour${spread.length === 1 ? '' : 's'}` : '';
-        say(h('span', icon('check', { size: 16 }), ` ${c.name}${extra}: `, h('b', `+${gain}`), ` covered`), 'is-good');
+        say(h('span', icon('check', { size: 16 }), ` ${c.name}${extra}: `, h('b', `+${gain}`), ' covered',
+          how === 'fuzzy' ? ` (it's spelled ${c.name})` : ''), 'is-good');
       }
       if (covered.size === pool.length) end(false);
     }
@@ -360,78 +359,31 @@ export default {
       session.breakCombo();
     }
 
-    /** Closest open answer by spelling, for a gentle "did you mean". */
-    function closest(text) {
-      const k = norm(text);
-      if (k.length < 4) return null;
-      let best = null;
-      let bestD = Infinity;
-      for (const id of open) {
-        for (const a of geo.countryMatcher.aliasesById.get(id) || []) {
-          if (Math.abs(a.length - k.length) > 2) continue;
-          const d = editDistance(a, k);
-          if (d < bestD) {
-            bestD = d;
-            best = id;
-          }
-        }
-      }
-      return bestD <= (k.length >= 8 ? 2 : 1) ? best : null;
-    }
-
-    function tryAccept(force = false) {
-      if (ended || session.isPaused) return;
-      const text = input.value;
-      if (!norm(text)) return;
-      const id = geo.countryMatcher.match(text, poolIds);
-      if (id) {
-        if (guessed.has(id)) {
-          if (force || !geo.countryMatcher.isAmbiguous(text, id, open)) {
-            say(h('span', `${nameOf(id)} is already used. Try a country in one of the uncovered gaps.`), 'is-warn');
-            input.value = '';
-          }
+    const answer = attachAnswerInput(input, {
+      pool: poolIds,
+      isOpen: (id) => open.has(id),
+      isActive: () => !ended && !session.isPaused,
+      onAccept: (id, { how }) => accept(id, how),
+      onAlready: (id) => say(h('span', `${nameOf(id)} is already used. Try a country in one of the uncovered gaps.`), 'is-warn'),
+      onOutside: (id) => rejectOutside(id),
+      onShared: (ids, text) => say(h('span', `“${text.trim()}” could be ${orList(ids)}. Add a little more.`), 'is-info'),
+      onNote: (msg) => say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn'),
+      onWaiting: (id, others) => say(h('span', 'Press ', h('kbd', 'Enter'), ' or space for ', h('b', nameOf(id)),
+        others.length ? `, or keep typing for ${orList(others)}` : ', or keep typing'), 'is-info'),
+      onUnknown: (text, near) => {
+        const terr = territoryByName.get(norm(text));
+        if (terr) {
+          const sov = sovereignOf(terr);
+          say(h('span', icon('info', { size: 16 }), /^disputed/i.test(sov)
+            ? ` ${terr.properties.name} is a disputed territory, not a country in this round.`
+            : ` ${terr.properties.name} is a territory of ${sov}, not a country in this round.`), 'is-warn');
+          input.value = '';
           return;
         }
-        if (!force && geo.countryMatcher.isAmbiguous(text, id, open)) {
-          say(h('span', 'Press ', h('kbd', 'Enter'), ` for ${nameOf(id)}, or keep typing…`), 'is-info');
-          clearTimeout(idleTimer);
-          idleTimer = setTimeout(() => tryAccept(true), AMBIGUOUS_WAIT_MS);
-          return;
-        }
-        accept(id);
-        return;
-      }
-      // Not a pool answer: explain real countries outside the pool (wait while it could still become one).
-      const other = geo.countryMatcher.match(text);
-      if (other) {
-        if (force || !geo.countryMatcher.isAmbiguous(text, other, open)) rejectOutside(other);
-        return;
-      }
-      if (!force) return;
-      const terr = territoryByName.get(norm(text));
-      if (terr) {
-        const sov = sovereignOf(terr);
-        say(h('span', icon('info', { size: 16 }), /^disputed/i.test(sov)
-          ? ` ${terr.properties.name} is a disputed territory, not a country in this round.`
-          : ` ${terr.properties.name} is a territory of ${sov}, not a country in this round.`), 'is-warn');
-        input.value = '';
-        return;
-      }
-      const guess = closest(text);
-      say(h('span', `“${text.trim()}” is not a country name we know.`, guess ? ` Did you mean ${nameOf(guess)}?` : ' Check the spelling?'), 'is-bad');
-      shake();
-      session.breakCombo();
-    }
-
-    input.addEventListener('input', () => {
-      clearTimeout(idleTimer);
-      tryAccept(false);
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        tryAccept(true);
-      }
+        say(h('span', `“${text.trim()}” is not a country name we know.`, near.length ? ` Did you mean ${orList(near)}?` : ' Check the spelling?'), 'is-bad');
+        shake();
+        session.breakCombo();
+      },
     });
 
     /* ---------- hint: the uncovered country that would cover the most ground */
@@ -470,7 +422,7 @@ export default {
     function end(gaveUp) {
       if (ended) return;
       ended = true;
-      clearTimeout(idleTimer);
+      answer.destroy();
       clearInterval(decay);
       const missed = pool.filter((c) => !covered.has(c.id)).map((c) => c.id);
       const mapStates = {};
@@ -489,7 +441,7 @@ export default {
     return {
       destroy() {
         ended = true;
-        clearTimeout(idleTimer);
+        answer.destroy();
         clearInterval(decay);
         for (const t of timers) clearTimeout(t);
         timers.clear();

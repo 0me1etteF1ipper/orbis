@@ -281,6 +281,9 @@
   color: var(--text);
   font: 600 19px var(--font);
 }
+.answer-input.is-continuing {
+  color: var(--muted);
+}
 .answer-input::placeholder {
   color: var(--muted);
   font-weight: 500;

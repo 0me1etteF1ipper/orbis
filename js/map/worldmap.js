@@ -62,7 +62,7 @@ function getBase(rotate = 0) {
       d,
       area,
       xy: projection(c.center),
-      mainBounds: main ? path.bounds(main) : null,
+      mainBounds: main ? mainBoundsOf(main, path, projection, projection(c.center)) : null,
       tiny: !c.feature || area < TINY_AREA,
     };
   });
@@ -76,6 +76,25 @@ function getBase(rotate = 0) {
   };
   bases.set(key, base);
   return base;
+}
+
+/**
+ * Bounds of a country's main polygon. When it crosses the map edge (Russia's Chukotka, Fiji) path.bounds spans the
+ * whole width, so keep only the projected vertices on the same side as the centroid.
+ */
+function mainBoundsOf(feature, path, projection, cxy) {
+  const b = path.bounds(feature);
+  if (!cxy || b[1][0] - b[0][0] < MAP_W * 0.5) return b;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const ring of feature.geometry.coordinates) {
+    for (const p of ring) {
+      const xy = projection(p);
+      if (!xy || Math.abs(xy[0] - cxy[0]) > MAP_W * 0.35) continue;
+      x0 = Math.min(x0, xy[0]); y0 = Math.min(y0, xy[1]);
+      x1 = Math.max(x1, xy[0]); y1 = Math.max(y1, xy[1]);
+    }
+  }
+  return Number.isFinite(x0) ? [[x0, y0], [x1, y1]] : b;
 }
 
 export class WorldMap {

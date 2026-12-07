@@ -43,12 +43,14 @@ DISPLAY_NAME = {
 }
 
 ALIASES = {
-    "USA": ["USA", "US", "U.S.", "U.S.A.", "United States of America", "The States"],
-    "GBR": ["UK", "U.K.", "Great Britain", "Britain", "United Kingdom of Great Britain and Northern Ireland"],
+    "USA": ["USA", "US", "U.S.", "U.S.A.", "United States of America", "The States", "America"],
+    "GBR": ["UK", "U.K.", "GB", "G.B.", "Great Britain", "Britain", "United Kingdom of Great Britain and Northern Ireland"],
     "ARE": ["UAE", "U.A.E.", "Emirates"],
     "COD": ["Democratic Republic of the Congo", "Democratic Republic of Congo", "DRC", "D.R.C.", "DR of the Congo",
-            "Congo-Kinshasa", "Congo Kinshasa", "Congo DR", "Zaire"],
-    "COG": ["Congo-Brazzaville", "Congo Brazzaville", "Republic of Congo", "Congo Republic"],
+            "Congo-Kinshasa", "Congo Kinshasa", "Congo DR", "Zaire", "Congo"],
+    # "Congo" and "Korea" are deliberately shared by two countries: the app asks which one (or picks the one
+    # still open), see Matcher.matchAll / js/quiz/answer-input.js.
+    "COG": ["Congo-Brazzaville", "Congo Brazzaville", "Republic of Congo", "Congo Republic", "Congo"],
     "CIV": ["Côte d'Ivoire", "Cote d'Ivoire", "Cote dIvoire"],
     "CZE": ["Czech Republic", "Czech"],
     "TLS": ["Timor-Leste", "Timor Leste"],
@@ -57,12 +59,14 @@ ALIASES = {
     "VAT": ["Vatican", "Holy See", "The Vatican"],
     "FSM": ["Federated States of Micronesia", "FSM"],
     "PSE": ["State of Palestine", "Palestinian Territories"],
-    "MKD": ["Macedonia", "N. Macedonia", "Republic of North Macedonia"],
+    "MKD": ["Macedonia", "N. Macedonia", "Republic of North Macedonia", "FYROM"],
     "SWZ": ["Swaziland"],
     "MMR": ["Burma"],
     "CPV": ["Cabo Verde"],
-    "KOR": ["Korea, South", "Republic of Korea", "S. Korea", "S Korea", "ROK"],
-    "PRK": ["Korea, North", "DPRK", "N. Korea", "N Korea", "Democratic People's Republic of Korea"],
+    "KOR": ["Korea, South", "Republic of Korea", "S. Korea", "S Korea", "ROK", "Korea"],
+    "PRK": ["Korea, North", "DPRK", "N. Korea", "N Korea", "Democratic People's Republic of Korea", "Korea"],
+    "ZAF": ["RSA"],
+    "SVK": ["Slovak Republic"],
     "GMB": ["The Gambia"],
     "BHS": ["The Bahamas"],
     "NLD": ["Holland", "The Netherlands"],
@@ -84,9 +88,9 @@ ALIASES = {
     "PNG": ["PNG"],
     "SLB": ["Solomons"],
     "DOM": ["Dominican Rep.", "Dom. Rep."],
-    "MDA": ["Republic of Moldova"],
+    "MDA": ["Republic of Moldova", "Moldavia"],
     "TZA": ["United Republic of Tanzania"],
-    "KGZ": ["Kyrgyz Republic", "Kirghizia"],
+    "KGZ": ["Kyrgyz Republic", "Kirghizia", "Kyrgyz"],
     "TWN": ["ROC", "Chinese Taipei", "Formosa"],
     "CHN": ["People's Republic of China", "PRC"],
     "LKA": ["Ceylon"],
@@ -98,7 +102,7 @@ ALIASES = {
     "DEU": ["Deutschland"],
     "UNK": ["Republic of Kosovo"],
     "BLR": ["Byelorussia"],
-    "IRL": ["Eire"],
+    "IRL": ["Eire", "ROI"],
     "THA": ["Siam"],
     "ETH": ["Abyssinia"],
     "BEN": ["Dahomey"],
@@ -126,9 +130,7 @@ ALIAS_DROP = {
     "ISL": ["Island"],          # German for Iceland, but an ordinary English word
     "PRT": ["Portuguesa"],      # also a Venezuelan state
     "MEX": ["Mexicanos"],       # a demonym, not a name
-    "COG": ["Congo"],           # ambiguous with the DR Congo
     "TWN": ["Republic of China"],  # ambiguous with pre-1949 mainland China
-    "USA": ["America"],         # ambiguous with the Americas
     "TLS": ["Timor"],           # ambiguous with the island of Timor (shared with Indonesia)
 }
 
@@ -189,6 +191,16 @@ CAPITALS = {
     "VNM": ("Hanoi", ["Hanoi", "Ha Noi"], "Ho Chi Minh City (Saigon) is the largest city."),
     "MLT": ("Valletta", ["Valletta", "Valetta"], None),
     "TLS": ("Dili", ["Dili"], None),
+}
+
+# Land borders the source data gets wrong (pairs are removed in both directions).
+BORDER_DROP = {
+    frozenset({"IND", "LKA"}),  # Sri Lanka is an island; Adam's Bridge is a chain of shoals, not a land border
+}
+
+# Currencies missing from the source data.
+CURRENCY_FIX = {
+    "FSM": [{"code": "USD", "name": "United States dollar", "symbol": "$"}],  # Micronesia uses the US dollar
 }
 
 # Capitals whose coordinates Natural Earth lacks or names differently.
@@ -347,12 +359,13 @@ def cmd_build(raw, root):
         else:
             caps = c.get("capital") or []
             cap, accepted, note = (caps[0] if caps else ""), list(caps), None
-        borders = sorted(b for b in c.get("borders", []) if b in ids)
+        borders = sorted(b for b in c.get("borders", []) if b in ids and frozenset({cid, b}) not in BORDER_DROP)
         cont = c["region"]
         if cont == "Americas":
             cont = "South America" if c["subregion"] == "South America" else "North America"
         langs = list((c.get("languages") or {}).values())
         curr = [{"code": k, "name": v.get("name"), "symbol": v.get("symbol")} for k, v in (c.get("currencies") or {}).items()]
+        curr = curr or CURRENCY_FIX.get(cid, [])
         dem = ((c.get("demonyms") or {}).get("eng") or {}).get("m")
         rec = {
             "id": cid,
@@ -384,6 +397,8 @@ def cmd_build(raw, root):
     fixed = []
     for r in out:
         for b in r["borders"]:
+            if frozenset({r["id"], b}) in BORDER_DROP:
+                continue
             if r["id"] not in byid[b]["borders"]:
                 byid[b]["borders"].append(r["id"])
                 byid[b]["borders"].sort()

@@ -1,0 +1,332 @@
+/* views/community — browse the community list quizzes. Tokens from css/base.css only. */
+
+.community {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.community > * {
+  min-width: 0;
+}
+.community h1,
+.community h2,
+.community h3 {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------- header */
+
+.community-head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.community-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 220px at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(420px 200px at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 70%);
+}
+.community-head > * {
+  position: relative;
+}
+.community-head h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  margin-bottom: 6px;
+}
+.community-head p {
+  max-width: 56ch;
+  margin: 0;
+}
+.community-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------- controls */
+
+.community-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.community-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 340px;
+  min-width: 220px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-2);
+  color: var(--muted);
+  cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.community-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.community-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: 500 15px var(--font);
+}
+.community-search-input::placeholder {
+  color: var(--muted);
+}
+.community-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.community-chip.active {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text);
+}
+.community-chip:focus-visible,
+.community-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- sections */
+
+.community-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.community-section[hidden] {
+  display: none;
+}
+.community-section-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.community-section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+}
+.community-section-head .icon {
+  color: var(--gold);
+}
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.community-featured-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+/* --------------------------------------------------------------- cards */
+
+.community-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 44px;
+  padding: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  animation: fade-up 0.4s ease both;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.community-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(360px 140px at 0% 0%, color-mix(in srgb, var(--hue-b) 14%, transparent), transparent 70%);
+}
+.community-card > * {
+  position: relative;
+}
+.community-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--hue-b) 55%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--hue-b) 20%, transparent);
+}
+.community-card.is-big {
+  padding: 18px;
+  gap: 14px;
+  border-color: color-mix(in srgb, var(--hue-b) 30%, var(--border));
+}
+.community-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.community-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--hue-a), var(--hue-b));
+  color: #0b1020;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--hue-b) 32%, transparent);
+}
+.community-glyph {
+  font: 700 22px var(--font-display);
+  line-height: 1;
+}
+.community-card-title {
+  flex: 1;
+  min-width: 0;
+}
+.community-card-title h3 {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.community-card-title p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.community-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.community-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.community-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.community-best {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.community-best.has-best {
+  color: var(--text-2);
+}
+.community-best.has-best .icon {
+  color: var(--gold);
+}
+.community-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.community-card:hover .community-play {
+  transform: translateX(2px);
+}
+
+/* letter cards: the title says it all */
+.community-card.is-compact .community-card-title p {
+  display: none;
+}
+.community-card.is-compact .community-card-title {
+  align-self: center;
+}
+
+/* border challenges: a flag instead of an icon tile */
+.community-border .flag-md {
+  flex: none;
+  box-shadow: var(--shadow-1);
+}
+.community-border {
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------- responsive + motion */
+
+@media (max-width: 600px) {
+  .community-head {
+    padding: 18px;
+  }
+  .community-search {
+    flex: 1 1 100%;
+  }
+  .community-grid,
+  .community-featured-row {
+    grid-template-columns: 1fr;
+  }
+  .community-chips {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 2px 16px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .community-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .community-chip {
+    flex: none;
+    height: 40px;
+  }
+  .community-card-foot {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-card {
+    animation: none;
+    transition: none;
+  }
+}
+[data-motion='reduced'] .community-card {
+  animation: none;
+  transition: none;
+}
+
+/* Entry points to the quiz creator and social hub (added by the orchestrator). */
+.community-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 4px; }

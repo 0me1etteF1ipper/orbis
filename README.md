@@ -1,6 +1,6 @@
 # Orbis: learn the world, one country at a time
 
-**Play online: https://0me1ettef1ipper.github.io/orbis/**
+**Play online: https://0me1ettef1ipper.github.io/orbis/** · **[Download the app](https://github.com/0me1etteF1ipper/orbis/releases/latest/download/Orbis.zip)**
 
 A gamified geography trainer inspired by JetPunk's map quizzes. It adds spaced repetition, instant feedback,
 review maps and an Atlas study mode, so you learn from every miss.
@@ -12,36 +12,38 @@ cd "Geography game"
 python3 tools/serve.py          # then open http://localhost:8000
 ```
 
-There is no install and no build step. It needs an internet connection the first time (fonts plus the d3/topojson
-libraries come from a CDN). Your progress is saved in your browser (localStorage).
+There is no install and no build step. The map libraries are bundled in `vendor/`, so it works offline (only the
+fonts load from the internet). Your progress is saved in your browser (localStorage).
 
-## Share it
+## Download the app (Windows & Linux)
 
-```bash
-python3 -I tools/bundle.py      # → dist/Orbis.zip (playable) + dist/Orbis-source.zip (full project)
-```
+**[Download Orbis.zip](https://github.com/0me1etteF1ipper/orbis/releases/latest/download/Orbis.zip)**: unzip it, then
 
-`Orbis.zip` needs no Python or server: unzip it and double-click `index.html`. `START HERE.txt` inside explains
-the rest.
+- **Windows:** double-click `Start Orbis.cmd` (if SmartScreen warns, click *More info → Run anyway*).
+- **Linux:** right-click `start-orbis.sh` → *Run as a Program* (or `./start-orbis.sh` in a terminal). Works on macOS too.
+
+Orbis opens in its own app window (via Edge/Chrome's app mode), works offline, and keeps your progress on that
+computer. No install, no server. You can also just double-click `app/index.html`. The zip is rebuilt automatically
+on every push to `main` (`.github/workflows/release.yml` runs `python3 -I tools/bundle.py`).
 
 ## What's inside
 
 | Mode | How it works |
 |---|---|
-| **Name the Countries** | Type every country you can. The map fills in, grouped by continent. Names that are the start of a longer one (Niger → Nigeria) wait for Enter. |
+| **Name the Countries** | Type every country you can. The map fills in, grouped by continent. Typing is forgiving: spaces, accents and "and" don't matter, abbreviations work (UK, USA, DRC, S Korea…), typos get a gentle correction, and "UK" waits a moment in case you meant Ukraine. |
 | **Find on the Map** | We name it, you click it. Misses tell you how far and in which direction. |
 | **Name the Highlighted** | A country lights up. Name it by typing or from 4 choices. |
 | **Flags · Capitals · Silhouettes** | Visual and recall drills with a learning fact after every answer. |
 | **Borders Blitz** | Each country you name also fills its neighbours. Cover the map before time runs out. |
 | **Mystery Country** | Hot/cold deduction. Every guess glows redder the closer it is. |
-| **Daily Challenge** | 10 mixed questions, the same all day, with bonus XP. |
+| **Daily Challenge** | 10 mixed questions, the same all day. |
 | **Smart Review** | Spaced repetition over everything you've missed or are due to revise. |
-| **Atlas** | Study mode: every country's flag, capital, neighbours, languages, ranks and your mastery. |
-| **Progress** | Level, streak heatmap, mastery world map, achievements and personal bests. |
+| **Atlas** | Study mode: every country's flag, capital, neighbours, languages and ranks. |
+| **Progress** | Streak, a year of activity, achievements and personal bests. |
 
-Gamification: XP with combo multipliers (×1.5 / ×2 / ×3), levels and ranks (Tourist → Atlas), a daily XP goal,
-day streaks, 19 achievements, stars and personal bests per quiz and region, plus confetti and sound (toggle it in
-Settings). Dark and light themes are included.
+Progress: personal bests for every quiz and region, a day streak, achievements, an activity heatmap and an
+in-a-row counter. (XP, levels and stars were removed on purpose; a new progression system is planned.) Dark and
+light themes are included.
 
 Regions: World (197 countries: 193 UN members, plus Vatican City, Palestine, Kosovo and Taiwan), Africa, Asia,
 Europe, North America, South America and Oceania (shown on a Pacific-centred map).
@@ -77,6 +79,7 @@ Reusable workflows (`.claude/workflows/`):
 - `tools/serve.py [port]`: a dev server with caching disabled.
 - `tools/shot.py`: headless Chrome for screenshots and scripted UI checks (`--nav`, `--js`, `--wait`, `--shot`).
 - `tools/build_data.py`: rebuilds `data/` from the open sources (`--fetch DIR`, `--build DIR .`, `--flags .`).
+- `tools/bundle.py`: builds the download-and-run app (`dist/Orbis.zip`) with Windows and Linux launchers.
 
 ## Data & licences
 

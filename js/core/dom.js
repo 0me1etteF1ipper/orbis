@@ -32,7 +32,13 @@ export function setProps(el, props) {
       if (v) String(v).split(/\s+/).filter(Boolean).forEach((c) => el.classList.add(c));
     } else if (k === 'style') {
       if (typeof v === 'string') el.style.cssText = v;
-      else Object.assign(el.style, v);
+      else {
+        // CSS custom properties ('--chip') must go through setProperty; Object.assign silently drops them.
+        for (const [prop, val] of Object.entries(v)) {
+          if (prop.startsWith('--')) el.style.setProperty(prop, val);
+          else el.style[prop] = val;
+        }
+      }
     } else if (k === 'dataset') {
       Object.assign(el.dataset, v);
     } else if (k === 'html') {

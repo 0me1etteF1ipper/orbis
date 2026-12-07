@@ -2,7 +2,8 @@
 
 A JetPunk-style geography quiz app, rebuilt to be more interactive, more gamified, and designed for **learning**
 (spaced repetition, instant feedback, review maps, an Atlas study mode). Vanilla JS ES modules, **no build step,
-no Node**, no frameworks. d3 v7 + topojson-client are loaded as globals from a CDN in `index.html`.
+no Node**, no frameworks. d3 v7.9.0 + topojson-client v3.1.0 are vendored in `vendor/` and loaded as globals by `index.html`
+(so the site and the desktop app work offline; only the Google Fonts need the internet).
 
 ## Run & verify
 
@@ -20,9 +21,10 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   buttons) and asserting on the DOM.
 - Data rebuild (only the data-curator agent): `python3 -I tools/build_data.py --build <raw_dir> .`.
   `--fetch <new_empty_dir>` downloads the raw sources.
-- Shareable build: `python3 -I tools/bundle.py` → `dist/Orbis/` (runs by double-clicking index.html, no server),
-  `dist/Orbis.zip` and `dist/Orbis-source.zip`. Test it with
-  `tools/shot.py --allow-dir <dir> --nav file://<dir>/Orbis/index.html`. The bundler understands
+- Desktop app: `python3 -I tools/bundle.py` → `dist/Orbis/` + `dist/Orbis.zip` (`Start Orbis.cmd` for Windows,
+  `start-orbis.sh` for Linux/macOS, `app/index.html` works by double-click; no server). GitHub Actions
+  (`.github/workflows/release.yml`) rebuilds it on every push to `main` and publishes it as the "latest" release.
+  Test it with `tools/shot.py --allow-dir <dir> --nav file://<dir>/Orbis/app/index.html`. The bundler understands
   `import {a, b as c} from`, `import * as x from`, default imports, `export function|const|let|class`,
   `export default`, `export { a, b as c }` and dynamic `import()`. Don't use `export * from` or destructuring exports.
 
@@ -47,9 +49,15 @@ css/views/<view>.css     atlas.css, progress.css                                
 js/main.js               boot + routes + global celebrations                     [core]
 js/core/                 dom, icons, data, match, store, achievements, fx, sound, rng, router [core]
 js/map/worldmap.js       WorldMap component                                      [core]
-js/quiz/                 registry (quiz catalogue), session (HUD/scoring), results [core]
-js/quizzes/<engine>.js   typeall (reference), prompt, findmap, mystery, borders  [feature owner]
-js/views/                home, play, shell, settings [core]; atlas, progress     [feature owner]
+js/quiz/                 registry (quiz catalogue), session (HUD/scoring), results, answer-input
+                         (shared typing rules) [core]; lists-catalog (community lists) [feature owner]
+js/quizzes/<engine>.js   typeall (reference), prompt, findmap, mystery, borders, neighbors, chain, lists [feature owner]
+js/views/                home, play, shell, settings [core]; atlas, progress, community, create, userquiz,
+                         social [feature owner]
+js/community/backend.js  async community data layer (LocalBackend on localStorage today) [feature owner]
+docs/COMMUNITY.md        how to put the community online (Supabase schema + RLS)
+vendor/                  d3 + topojson-client (offline)
+.github/workflows/       release.yml: builds dist/Orbis.zip on every push to main
 data/                    countries.json, world.topo.json (generated, do not hand-edit) [data-curator]
 assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT)
 tools/                   build_data.py [data-curator], serve.py, shot.py
@@ -99,9 +107,18 @@ Small helpers belong inside your own module.
   `flagUrl(c)`, `mainPolygon(c)`, `haversine(a,b)`, `bearing(a,b)`, `compass(deg)`, `compassLong(deg)`,
   `countryDistance(idA,idB)` (km between borders, 0 for neighbours), `pointToCountry(lonlat,id)`, `countryAt(lonlat)`,
   `fmtArea`, `fmtPopulation`, `fmtKm`.
-- Matching (`js/core/match.js`): `norm()`, `matcher.match(text, poolSet|null) → id|null`,
-  `matcher.isAmbiguous(text, id, poolSet)` (e.g. "Niger" while "Nigeria" is open),
-  `matcher.suggest(text, pool, limit)`, `editDistance(a,b)`.
+- Matching (`js/core/match.js`) is forgiving but never guesses: case, accents, punctuation and spaces don't matter
+  ("newzealand"), "and/the/of" are optional ("Bosnia Herzegovina"), abbreviations expand ("S Korea", "Dem Rep
+  Congo", "Czech Rep", "Solomon Is", UK/USA/DRC/UAE/GB/RSA…), and "Congo"/"Korea" are shared by two countries.
+  API: `matchAll(text, pool) → [ids]` (2 ids for shared names), `match()` (first id), `isAmbiguous(text, id, pool)`
+  ("UK" could still be Ukraine; a trailing space means the word is finished), `extensions()`, `continuation()`,
+  `canContinue()`, `fuzzy(text, pool) → {id, dist}|null` (one clearly-closest name, swapped letters count as one
+  edit), `near(text, pool)` ("did you mean"), `suggest(text, pool, limit)`, `editDistance(a, b)`.
+- **Typing answers:** list-style modes MUST use `attachAnswerInput(input, {...})` from `js/quiz/answer-input.js`
+  (see typeall.js/borders.js). It handles instant accept, the "UK vs Ukraine" wait with a hint, absorbing the rest of
+  long names ("Czech" → "…Republic"), shared names, typo acceptance on Enter, and `explainNonCountry()` notes
+  ("England is part of the United Kingdom", territories, historical states). Single-answer modes: correct if
+  `matchAll(text)` includes the expected id, else try `fuzzy(text)` on Enter, else `explainNonCountry` / `near`.
 
 ## WorldMap (`js/map/worldmap.js`)
 
@@ -131,30 +148,34 @@ export default {
   timed, timeLimit (seconds|null), skill, seed, daily, variant }`. Use `mulberry32(config.seed)` from
   `js/core/rng.js` for shuffles (`shuffle(arr, rand)`, `sample`, `pick`). `dailyRng(salt)` for daily content.
 - `session.begin({ total, timeLimit, onTimeUp, showCombo, showScore })` once, at the start.
-- Per answer: `session.correct({ id, skill, points, anchor })` / `session.wrong({ id, skill, anchor })` (they handle
-  XP with combo multiplier, sound, floating +XP, **mastery** via `store.recordAnswer` when `skill`+`id` are
-  given). `session.breakCombo()` for skips/hints. `session.setScore(n, total?)`, `session.setStatus(text)`.
-  Respect `session.isPaused`.
-- End: `session.finish({ score, total, gaveUp, missed: [ids], metric: {label, value, lowerIsBetter, stars}?,
+- Per answer: `session.correct({ id, skill, anchor })` / `session.wrong({ id, skill, anchor })` (they handle the
+  in-a-row counter, sound, a floating ✓/✗ and the spaced-repetition schedule via `store.recordAnswer` when `skill`+`id`
+  are given). `session.breakCombo()` for skips/hints. `session.setScore(n, total?)`, `session.setStatus(text)`,
+  `session.setTitle(title, sub?)`. Respect `session.isPaused`.
+- **There is NO XP, no levels/ranks, no daily XP goal, no stars and no visible "mastery" score** — the user removed
+  them and will design a new progression system later. Do not add any of these back. What exists: personal bests
+  (score/total/time + optional metric), the day streak, achievements, the in-a-row counter, and Smart Review's
+  internal spaced-repetition schedule.
+- End: `session.finish({ score, total, gaveUp, missed: [ids], metric: {label, value, lowerIsBetter}?,
   mapStates: {id: 'correct'|'missed'|'found'}?, details: [{ id, correct, given, expected }]? })`. Set
   `session.onGiveUp = () => finish(...gaveUp: true)` so Give up reveals answers properly.
-- Skills for mastery: `'map' | 'flag' | 'capital' | 'shape'` (`store.SKILLS`). XP base points: ~10 per
-  question-style answer, ~4 per item in list-style quizzes.
+- Skills for the review schedule: `'map' | 'flag' | 'capital' | 'shape'` (`store.SKILLS`).
 - `js/quizzes/typeall.js` is the **reference implementation**. Mirror its structure, input handling and cleanup.
 
 ## Store & gamification (`js/core/store.js`)
 
-`getState()`, `levelInfo()`, `titleFor(level)`, `streakInfo()`, `dailyProgress()`, `addXP(n)`, `recordAnswer(skill,
-id, ok)`, `masteryLevel(skill,id)` → `new|learning|familiar|mastered`, `masteryEntry`, `masteryCounts(skill, ids)`,
-`dueItems(skill, ids?)`, `weakItems(skill, n, ids?)`, `totalDue()`, `bestFor(quizId, region)`, `playsFor(quizId)`,
-`markAtlasSeen(id)`, `dailyDone()`, `setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change xp levelup goal
-achievement settings`). Achievements live in `js/core/achievements.js` (`ACHIEVEMENTS`, `TIER_COLORS`).
+`getState()` (stats, streak, activity = answers per day, bests, achievements, dailyChallenge, atlasSeen, settings),
+`streakInfo()`, `recordAnswer(skill, id, ok)`, `recordPlainAnswer(ok)`, `masteryEntry`/`masteryLevel` (internal review
+schedule only, never shown as a score), `dueItems(skill, ids?)`, `weakItems(skill, n, ids?)`, `totalDue()`,
+`bestFor(quizId, region)` → `{ score, total, pct, timeMs, metric, at }`, `playsFor(quizId)`, `markAtlasSeen(id)`,
+`dailyDone()`, `setting(k)`, `setSetting(k,v)`, `on(evt, fn)` (`change achievement settings`). Achievements live in
+`js/core/achievements.js` (`ACHIEVEMENTS`, `TIER_COLORS`).
 FX: `toast({title,msg,icon,kind})`, `modal({...})`, `confirmDialog`, `confetti()`, `floatText`, `countUp`.
 Sound: `sfx.correct() wrong() combo(n) reveal() finish() levelup() achievement() click() tick()`.
 Router: `navigate('#/…')`, routes `#/`, `#/play/:id?region&mode&n&timed&ids&skill`, `#/atlas[/:id]`, `#/progress`.
 Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re-mounting.
 
-## Feature specs (to build)
+## Feature specs
 
 **prompt engine** (`js/quizzes/prompt.js`, `css/modes/prompt.css`). One engine, variants via `config.variant`:
 - `flag`: a big flag (`.flag-lg`) → name the country. `capital`: "What is the capital of X?" with a flag-sm →
@@ -183,8 +204,8 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
   `breakCombo()`. Feedback: flash the clicked country, "That's Peru. Bolivia is 610 km south-east", with an arrow
   rotated by `bearing(clicked.center, target.center)`. Ocean click: "That's ocean. X is N km NE of there"
   (`pointToCountry`). After 3 misses, reveal (`missed`, pulse, `zoomToCountry`) with a Next button.
-- Found on try 1/2/3 → points 10/5/3 (tries 2 and 3: `session.correct({ points })` **without** id/skill, so
-  mastery keeps the first-try miss). States `correct` (first try) or `found`. Auto-next after ~700 ms.
+- Found on try 1/2/3; tries 2 and 3 call `session.correct()` **without** id/skill, so the review schedule keeps
+  the first-try miss. States `correct` (first try) or `found`. Auto-next after ~700 ms.
 - Finish: score = found within 3 tries, `missed`, `mapStates`, `details`.
 
 **mystery engine** (`js/quizzes/mystery.js`, `css/modes/mystery.css`): hot/cold.
@@ -193,9 +214,9 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - Each guess: `countryDistance(guess, target)` → `setFill` from `d3.scaleSequential(d3.interpolateYlOrRd)
   .domain([12000, 0])` (clamped), 0 km = "Borders it!". A guess list sorted by distance shows flag, name, km, and
   an arrow rotated by `bearing` toward the target, with the closest one highlighted.
-- Hints unlocked after 5 / 8 / 12 guesses: continent, subregion, first letter (each lowers stars).
-- Win: `session.correct({ points: max(10, 60 - 5*(n-1)) })`, confetti, finish `{ score: 1, total: 1, metric:
-  { label: 'Guesses', value: n, lowerIsBetter: true, stars: n<=3?3:n<=6?2:n<=10?1:0 }, mapStates }`.
+- Hints unlocked after 5 / 8 / 12 guesses: continent (or coastline/neighbours/population), subregion, first letter.
+- Win: `session.correct()`, confetti, finish `{ score: 1, total: 1, metric: { label: 'Guesses', value: n,
+  lowerIsBetter: true }, mapStates }`.
   Give up reveals the target (zoom + pulse). `showCombo: false`.
 
 **borders engine** (`js/quizzes/borders.js`, `css/modes/borders.css`): Borders Blitz.
@@ -203,7 +224,7 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - Typing works like typeall (auto-accept + ambiguity wait + Enter). Naming X marks X `correct` and its in-pool
   neighbours `found`; covered = union. Naming an already-covered-but-unguessed country is allowed (it expands);
   naming an already-guessed one gives "already used". A real country outside the pool gets "has no land borders here".
-- XP: `session.correct({ points: 3 * newlyCovered })`. Timer `config.timeLimit`. Side panel: guess log
+- Timer `config.timeLimit`. Side panel: guess log
   ("Germany +9"), coverage bar, tip ("countries with many neighbours cover the most ground").
 - Finish: score covered/total, metric `{label:'Guesses', value, lowerIsBetter: true}`, missed, mapStates.
 
@@ -213,17 +234,26 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 - Select (click / search / `#/atlas/:id`): state `selected`, neighbours `neighbor`, `zoomToCountry`, capital
   marker, `store.markAtlasSeen(id)`, `history.replaceState` the URL. Panel: flag-lg, name + official, continent and
   subregion chips, facts (capital + note, population + rank, area + rank, density, landlocked, languages,
-  currencies, demonym, UN status), neighbour chips (click to select), "Your mastery" badges per skill, CTAs:
+  currencies, demonym, UN status), neighbour chips (click to select), CTAs:
   "Practice this country" → `#/play/review?ids=ID`, "Quiz this region" → `#/play/find?region=…`.
 - No selection: a welcoming intro + continent counts + tips. Esc clears selection. Territory click → small card.
 
 **progress view** (`js/views/progress.js`, `css/views/progress.css`, export `mount(root)`).
-- Header: big level badge, title, XP bar, total XP, streak current/best, quizzes played, accuracy, achievements x/y.
-- Activity heatmap: the last 18 weeks of `getState().history` (XP per day), 5 intensity levels, tooltips.
-- Mastery: skill tabs (Map / Flags / Capitals / Shapes) → WorldMap `setFill` per `masteryLevel` (learning amber,
-  familiar blue, mastered green, new = default land), legend with counts, per-continent bars, "Review N due" CTA.
+- Header: "N answers and counting", streak current/best, quizzes played, accuracy, achievements x/y.
+- Activity heatmap: the last year of `getState().activity` (answers per day), 5 intensity levels, tooltips.
 - Achievements grid (unlocked: tier-coloured medal + date; locked: muted + lock icon). Personal-bests table from
-  `getState().bests` (keys `quizId|region|mode`) with stars, score and time. Empty states for new players.
+  `getState().bests` (keys `quizId|region|mode`) with score and time. Empty states for new players.
+
+**Also built (see each file's header comment for details):**
+- **neighbors** (`#/play/neighbors?ids=DEU` or `?region=…&n=5`): name every country bordering the highlighted one.
+- **chain** "Grow the Map": start from one country, name only countries that border your map; landmasses unlock
+  in turn until the whole region/world is built.
+- **lists** + `js/quiz/lists-catalog.js` + `#/community`: 50+ community-style lists (landlocked, islands, letters,
+  rankings, languages, euro, EU/NATO/G7/G20/ASEAN) and the "first two letters" speed game (`#/play/list?list=<key>`).
+- **create / userquiz / social** (`#/create`, `#/quiz/:id`, `#/quiz/s.<base64url>` share links, `#/quiz/builtin:<id>`,
+  `#/social/:tab`): user-made quizzes, ratings, comments, groups, messages, profile. Everything goes through
+  `js/community/backend.js`; it is local-only until a server is connected (honest empty states, no fake users).
+  User-made quizzes play through existing engines with `&ids=…&cq=<id>&title=…` (+ `&timed=1&time=<s>`).
 
 ## The agent team (`.claude/agents/`, `.claude/workflows/`)
 

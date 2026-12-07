@@ -1,13 +1,11 @@
 /**
- * Achievement definitions. `check(state, result, ctx)` is evaluated by store.checkAchievements():
+ * Achievement definitions. `check(state, result)` is evaluated by store.checkAchievements():
  *   - state  : the full persisted store state
  *   - result : the quiz result just recorded (or null when triggered outside a quiz)
- *   - ctx    : { level } helpers computed by the store
  * Keep checks cheap and side-effect free. Add new ones freely — ids must stay stable.
+ * (No level- or mastery-based achievements: XP/levels and the "skills mastered" display were removed.)
  */
 const skillCorrect = (s, skill) => (s.stats.skills?.[skill]?.correct || 0);
-const masteredCount = (s) =>
-  Object.values(s.mastery || {}).reduce((n, m) => n + Object.values(m).filter((e) => e.b >= 5).length, 0);
 
 export const ACHIEVEMENTS = [
   { id: 'first-steps', title: 'First Steps', desc: 'Finish your first quiz', icon: 'sparkles', tier: 'bronze',
@@ -40,14 +38,8 @@ export const ACHIEVEMENTS = [
     check: (s) => s.streak.best >= 3 },
   { id: 'week-warrior', title: 'Week Warrior', desc: 'Keep a 7-day streak', icon: 'flame', tier: 'gold',
     check: (s) => s.streak.best >= 7 },
-  { id: 'explorer', title: 'Explorer', desc: 'Reach level 5', icon: 'compass', tier: 'bronze',
-    check: (s, r, ctx) => ctx.level >= 5 },
-  { id: 'navigator', title: 'Navigator', desc: 'Reach level 10', icon: 'compass', tier: 'silver',
-    check: (s, r, ctx) => ctx.level >= 10 },
   { id: 'armchair-traveller', title: 'Armchair Traveller', desc: 'Look up 25 countries in the Atlas', icon: 'book-open', tier: 'bronze',
     check: (s) => Object.keys(s.atlasSeen || {}).length >= 25 },
-  { id: 'scholar', title: 'Scholar', desc: 'Master 25 country skills', icon: 'graduation-cap', tier: 'gold',
-    check: (s) => masteredCount(s) >= 25 },
 ];
 
 export const TIER_COLORS = { bronze: '#d97706', silver: '#94a3b8', gold: '#fbbf24', platinum: '#5eead4' };

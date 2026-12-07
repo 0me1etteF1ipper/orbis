@@ -1,0 +1,250 @@
+/* Community lists (lists engine): name them all, ranked slots, and the two-letters speed round. Tokens only. */
+
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+}
+.lists-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.lists-map {
+  flex: 1;
+  min-height: 320px;
+}
+
+/* --------------------------------------------------------------- side panel */
+
+.lists-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.lists-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lists-count {
+  font: 700 15px var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.lists-bar {
+  flex: none;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.lists-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--grad);
+  transition: width 0.4s ease;
+}
+.lists-side.is-complete .lists-count {
+  color: var(--good);
+}
+.lists-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-content: flex-start;
+}
+.lists-chips:empty::before {
+  content: 'Countries you name will collect here.';
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* --------------------------------------------------------------- ranked slots */
+
+.lists-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lists-slot {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  font-size: 13px;
+}
+.lists-slot-rank {
+  font: 700 12px var(--font-display);
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lists-slot-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+}
+.lists-slot-blank {
+  display: block;
+  width: min(70%, 130px);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+.lists-slot-stat {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lists-slot.is-filled {
+  background: color-mix(in srgb, var(--m-correct) 14%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--m-correct) 40%, transparent);
+  animation: pop 0.3s ease both;
+}
+.lists-slot.is-filled .lists-slot-rank {
+  color: var(--good);
+}
+.lists-slot.is-filled .lists-slot-stat {
+  color: var(--text-2);
+}
+
+/* --------------------------------------------------------------- two letters */
+
+.lists-pair-input {
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lists-pair-input::placeholder {
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lists-pairs-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.lists-pairs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lists-pairs:empty::before {
+  content: 'Pairs you try will collect here.';
+  color: var(--muted);
+  font-size: 13px;
+}
+.lists-pair {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  animation: pop 0.3s ease both;
+}
+.lists-pair-key {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--grad);
+  color: var(--on-grad);
+  font: 700 13px var(--font-display);
+  letter-spacing: 0.06em;
+}
+.lists-pair.is-empty {
+  opacity: 0.8;
+}
+.lists-pair.is-empty .lists-pair-key {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.lists-pair.is-empty > span {
+  align-self: center;
+}
+.lists-pair-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* --------------------------------------------------------------- unknown list */
+
+.quiz-stage > .lists-empty.lists-empty {
+  height: auto;
+  margin: 8vh auto 0;
+  max-width: 420px;
+  gap: 8px;
+}
+.lists-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 960px) {
+  .lists {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .lists-side {
+    max-height: 220px;
+  }
+  .lists-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .lists-pair-input {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lists-slot.is-filled,
+  .lists-pair {
+    animation: none;
+  }
+  .lists-bar i {
+    transition: none;
+  }
+}
+[data-motion='reduced'] .lists-slot.is-filled,
+[data-motion='reduced'] .lists-pair {
+  animation: none;
+}
+[data-motion='reduced'] .lists-bar i {
+  transition: none;
+}

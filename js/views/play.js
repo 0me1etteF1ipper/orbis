@@ -22,7 +22,9 @@ export function buildConfig(quiz, query = {}) {
   const mode = quiz.modes.includes(query.mode) ? query.mode : quiz.modes.includes(pref) ? pref : quiz.modes[0];
   const count = query.n === 'all' ? 'all' : query.n ? Number(query.n) : quiz.lengths ? quiz.lengths[0] : 'all';
   const ids = query.ids ? query.ids.split(',').filter((id) => geo.byId.has(id)) : null;
-  const timed = quiz.timer ? (query.timed != null ? query.timed !== '0' : quiz.timer.default) : false;
+  // Quizzes without a built-in timer can still be timed by their link (user-made quizzes: &timed=1&time=<seconds>).
+  const customTimer = query.timed === '1' && Number(query.time) > 0;
+  const timed = quiz.timer ? (query.timed != null ? query.timed !== '0' : quiz.timer.default) : customTimer;
   const timeLimit = timed ? Number(query.time) || quiz.timer.seconds(countriesIn(region).length, region) : null;
   return {
     region, mode, count, ids, timed, timeLimit,
@@ -30,6 +32,8 @@ export function buildConfig(quiz, query = {}) {
     seed: Number(query.seed) || newSeed(),
     daily: quiz.id === 'daily',
     variant: quiz.variant || null,
+    list: query.list || (query.cq ? `custom:${query.cq}` : null), // bests key: community list or user-made quiz
+    title: query.title || null, // shown in the HUD/results (user-made quizzes)
   };
 }
 

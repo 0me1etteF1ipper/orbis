@@ -1,0 +1,777 @@
+/* ==========================================================================
+   Quiz page (#/quiz/:id) + community pieces shared with the creator and the
+   social hub: avatars, relative times, quiz cards, ratings, comment threads,
+   share + report dialogs. Tokens from css/base.css only.
+   ========================================================================== */
+
+/* --------------------------------------------------------------- avatars */
+
+.uq-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--hue-a), var(--hue-b));
+  box-shadow: 0 0 0 2px var(--surface), 0 4px 12px color-mix(in srgb, var(--hue-b) 30%, transparent);
+  font-size: 20px;
+  line-height: 1;
+  user-select: none;
+}
+.uq-avatar-xs {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  box-shadow: none;
+}
+.uq-avatar-sm {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+}
+.uq-avatar-lg {
+  width: 56px;
+  height: 56px;
+  font-size: 28px;
+}
+.uq-avatar-xl {
+  width: 76px;
+  height: 76px;
+  font-size: 38px;
+}
+
+.uq-time {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.uq-dot {
+  color: var(--muted);
+}
+.uq-you {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.uq-counter {
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.uq-counter.is-near {
+  color: var(--warn);
+}
+
+.uq-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 12px var(--font);
+  cursor: pointer;
+}
+.uq-link-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.uq-link-btn.is-danger:hover {
+  color: var(--bad);
+}
+.uq-link-btn[hidden] {
+  display: none;
+}
+
+.uq-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.uq-back:hover {
+  color: var(--text);
+}
+
+.uq-h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+/* --------------------------------------------------------------- textareas (comments, reports) */
+
+.uq-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-2);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+  field-sizing: content;
+  max-height: 260px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.uq-textarea:focus {
+  outline: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.uq-textarea::placeholder {
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------- rating */
+
+.uq-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.uq-rating .icon {
+  color: var(--gold);
+  fill: var(--gold);
+}
+.uq-rating.is-empty,
+.uq-rating.is-empty .icon {
+  color: var(--muted);
+  fill: none;
+}
+
+.uq-rate {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.uq-rate-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.uq-stars {
+  display: flex;
+  gap: 2px;
+}
+.uq-star {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.15s ease;
+}
+.uq-star .icon {
+  transition: fill 0.15s ease;
+}
+.uq-star.is-on,
+.uq-stars:hover .uq-star {
+  color: var(--gold);
+}
+.uq-star.is-on .icon,
+.uq-stars:hover .uq-star .icon {
+  fill: var(--gold);
+}
+.uq-stars .uq-star:hover ~ .uq-star {
+  color: var(--muted);
+}
+.uq-stars .uq-star:hover ~ .uq-star .icon {
+  fill: none;
+}
+.uq-star:hover {
+  transform: scale(1.15);
+}
+.uq-star:active {
+  transform: scale(0.92);
+}
+.uq-rate-summary {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* --------------------------------------------------------------- quiz cards */
+
+.uq-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  animation: fade-up 0.35s ease both;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.uq-card:hover {
+  border-color: var(--border-2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+}
+.uq-card-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.uq-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.uq-card-heading {
+  min-width: 0;
+}
+.uq-card-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.uq-card-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+.uq-card-title a:hover {
+  color: var(--accent);
+}
+.uq-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.uq-card-desc {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.uq-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.uq-card-tags .chip {
+  height: 26px;
+  font-size: 12px;
+}
+.uq-flagstrip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.uq-flagstrip-more {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.uq-card-foot {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.uq-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.uq-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.uq-card-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------- comments */
+
+.uq-thread {
+  display: grid;
+  gap: 16px;
+}
+.uq-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.uq-composer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.uq-composer-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.uq-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.uq-composer-hint {
+  margin-right: auto;
+}
+.uq-comments,
+.uq-replies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.uq-replies {
+  margin-top: 12px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border);
+}
+.uq-comment {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.uq-comment.is-new {
+  animation: fade-up 0.4s ease both;
+}
+.uq-comment.is-new > .uq-comment-main > .uq-comment-body {
+  animation: uq-glow 1.6s ease;
+}
+@keyframes uq-glow {
+  0% {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.uq-comment-main {
+  flex: 1;
+  min-width: 0;
+}
+.uq-comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.uq-comment-body {
+  margin: 4px 0 2px;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uq-comment-body.is-deleted {
+  color: var(--muted);
+  font-style: italic;
+}
+.uq-comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: -6px;
+}
+.uq-comment .uq-composer {
+  margin-top: 10px;
+}
+.uq-thread-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border-2);
+  color: var(--muted);
+  font-size: 14px;
+}
+.uq-thread-empty .icon {
+  color: var(--accent);
+  flex: none;
+}
+.uq-thread.is-compact {
+  gap: 12px;
+}
+.uq-thread.is-compact .uq-thread-empty {
+  padding: 10px 12px;
+}
+
+/* --------------------------------------------------------------- share + report dialogs */
+
+.uq-share {
+  display: grid;
+  gap: 12px;
+}
+.uq-share p {
+  margin: 0;
+}
+.uq-share-row {
+  display: flex;
+  gap: 8px;
+}
+.uq-share-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 13px var(--font);
+}
+.uq-share-input:focus {
+  outline: 0;
+  border-color: var(--accent);
+}
+.uq-share-status {
+  min-height: 18px;
+  color: var(--muted);
+}
+.uq-share-status.is-good {
+  color: var(--good);
+}
+.uq-report {
+  display: grid;
+  gap: 12px;
+}
+.uq-report p {
+  margin: 0;
+}
+.uq-report-reasons {
+  display: grid;
+  gap: 6px;
+}
+.uq-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 14px;
+}
+.uq-radio:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+.uq-radio input {
+  accent-color: var(--accent);
+}
+
+/* --------------------------------------------------------------- page */
+
+.uq-page {
+  max-width: 1180px;
+}
+.uq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+.uq-main,
+.uq-side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.uq-side {
+  position: sticky;
+  top: calc(var(--topbar-h) + 16px);
+}
+
+.uq-hero {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 16px;
+  padding: 26px;
+  animation: fade-up 0.35s ease both;
+}
+.uq-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--grad);
+}
+.uq-hero-top {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.uq-hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+.uq-hero-text {
+  min-width: 0;
+}
+.uq-hero-text .card-kicker {
+  margin-bottom: 4px;
+}
+.uq-title {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3.2vw, 34px);
+  overflow-wrap: anywhere;
+}
+.uq-author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.uq-desc {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.uq-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.uq-blurb {
+  margin: -4px 0 0;
+}
+.uq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.uq-play {
+  min-width: 140px;
+}
+.uq-danger-ghost:hover {
+  color: var(--bad);
+}
+.uq-save-slot {
+  display: contents;
+}
+.uq-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.uq-stats > div {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.uq-stats dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.uq-stats dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.uq-answers {
+  padding: 0;
+}
+.uq-answers summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.uq-answers summary::-webkit-details-marker {
+  display: none;
+}
+.uq-answers summary .icon {
+  color: var(--accent);
+}
+.uq-answers summary .muted {
+  margin-left: auto;
+}
+.uq-answers[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+.uq-answer-list {
+  list-style: none;
+  margin: 0;
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.uq-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.uq-answer:hover {
+  border-color: var(--border-2);
+  background: var(--surface-3);
+}
+.uq-answer .muted {
+  font-weight: 500;
+}
+
+.uq-mapcard {
+  display: grid;
+  gap: 10px;
+}
+.uq-mapcard .card-kicker {
+  margin: 0;
+}
+.uq-mapbox {
+  height: 230px;
+}
+.uq-mapnote {
+  margin: 0;
+}
+
+.uq-thread-card {
+  padding: 22px;
+}
+
+.uq-tip {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.uq-tip .icon {
+  flex: none;
+  color: var(--gold);
+}
+.uq-tip p {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.uq-offline p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.uq-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--text);
+  font-size: 14px;
+}
+.uq-banner .icon {
+  color: var(--warn);
+  flex: none;
+}
+
+@media (max-width: 960px) {
+  .uq-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .uq-side {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .uq-hero {
+    padding: 20px 18px;
+  }
+  .uq-hero-icon {
+    width: 46px;
+    height: 46px;
+  }
+  .uq-actions .btn {
+    flex: 1 1 auto;
+  }
+  .uq-play {
+    flex-basis: 100%;
+  }
+  .uq-thread-card {
+    padding: 16px;
+  }
+  .uq-composer > .uq-avatar {
+    display: none;
+  }
+  .uq-composer-hint {
+    display: none;
+  }
+  .uq-share-row {
+    flex-direction: column;
+  }
+  .uq-card-foot {
+    align-items: stretch;
+  }
+}

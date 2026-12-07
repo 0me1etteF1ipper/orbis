@@ -1,1 +1,239 @@
-/* modes/findmap — feature styles. Owned by the agent building this feature. Use tokens from css/base.css only. */
+/* "Find on the Map" (findmap): prompt bar on top, feedback line, big map. Tokens from css/base.css only. */
+
+.findmap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.findmap:focus {
+  outline: none; /* focus parks here between questions so Enter can't hit Skip */
+}
+
+/* --------------------------------------------------------------- prompt bar */
+
+.findmap-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px 12px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+.findmap-prompt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.findmap-flag {
+  width: 44px;
+  height: 33px;
+  border-radius: 6px;
+}
+.findmap-text {
+  min-width: 0;
+}
+.findmap-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.findmap-name {
+  margin: 0;
+  font: 700 clamp(22px, 2.6vw, 32px) / 1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.findmap-name.is-in,
+.findmap-flag.is-in {
+  animation: fade-up 0.3s ease both;
+}
+
+.findmap-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.findmap-pips {
+  display: flex;
+  gap: 6px;
+}
+.findmap-pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--m-correct);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-correct) 18%, transparent);
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+.findmap-pip.is-live {
+  animation: findmap-pip-live 1.6s ease-in-out infinite;
+}
+.findmap-pip.is-used {
+  background: var(--surface-3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 30%, transparent);
+  transform: scale(0.8);
+  animation: none;
+}
+@keyframes findmap-pip-live {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--m-correct) 26%, transparent);
+  }
+}
+.findmap-action {
+  min-width: 92px;
+}
+
+/* --------------------------------------------------------------- feedback */
+
+.findmap-feedback {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  margin: 6px 0;
+  padding: 0 4px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.findmap-msg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  animation: fade-up 0.25s ease both;
+}
+.findmap-msg > .icon {
+  flex: none;
+}
+.findmap-feedback.is-intro .icon {
+  color: var(--accent);
+}
+.findmap-feedback.is-good {
+  color: var(--good);
+}
+.findmap-feedback.is-good b {
+  color: var(--text);
+}
+.findmap-feedback.is-bad .findmap-msg {
+  animation: shake 0.35s ease;
+}
+.findmap-feedback.is-bad .icon-x {
+  color: var(--bad);
+}
+.findmap-feedback.is-bad b {
+  color: var(--text);
+}
+.findmap-left {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
+  color: var(--bad);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.findmap-arrow {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--warn) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  color: var(--warn);
+}
+.findmap-arrow .icon {
+  transform: rotate(var(--findmap-rot, 0deg));
+  animation: findmap-swing 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes findmap-swing {
+  from {
+    transform: rotate(calc(var(--findmap-rot, 0deg) - 120deg));
+  }
+  to {
+    transform: rotate(var(--findmap-rot, 0deg));
+  }
+}
+
+.findmap-reveal {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 14px 8px 8px;
+}
+.findmap-reveal .flag-md {
+  width: 48px;
+  height: 36px;
+}
+.findmap-reveal-text {
+  flex: 1;
+  min-width: 0;
+}
+.findmap-reveal-title {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.findmap-reveal-title b {
+  color: var(--text);
+}
+.findmap-reveal-fact {
+  font-size: 13px;
+  color: var(--muted);
+}
+.findmap-enter {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------- map */
+
+.findmap-map {
+  flex: 1;
+  min-height: 260px;
+}
+
+.findmap-map .marker.findmap-ring circle {
+  fill: none;
+  stroke: var(--m-missed);
+  stroke-width: 2.5;
+}
+
+@media (max-width: 720px) {
+  .findmap-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .findmap-prompt {
+    flex-basis: 100%;
+    gap: 12px;
+  }
+  .findmap-flag {
+    width: 36px;
+    height: 27px;
+  }
+  .findmap-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .findmap-feedback {
+    min-height: 52px;
+    margin: 4px 0;
+    font-size: 14px;
+  }
+  .findmap-enter {
+    display: none;
+  }
+  .findmap-map {
+    min-height: 220px;
+  }
+}

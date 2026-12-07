@@ -8,19 +8,19 @@
  *   - set session.onGiveUp to finish with gaveUp: true and the right missed/mapStates
  *   - destroy() must clear every timer/listener and destroy any WorldMap
  *
- * Mechanics: type any country in the region; exact matches auto-accept (no Enter needed) unless the text is
- * also the start of another remaining answer (Niger → Nigeria), in which case Enter or a short pause accepts.
+ * Mechanics: type any country in the region. The shared answer box (js/quiz/answer-input.js) handles the typing
+ * rules: forgiving names and abbreviations, waiting on "UK" (could be Ukraine) until Enter/space/a pause,
+ * absorbing the rest of long names ("Czech" → "…Republic"), "which Congo?", and Enter on near-miss spellings.
  * Combo decays if you go 10 s without a new country. Hints reveal a remaining country's location + first letter.
  */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { geo, countriesIn, flagUrl, mapOptionsForRegion } from '../core/data.js';
-import { norm } from '../core/match.js';
+import { geo, countriesIn, flagUrl, mapOptionsForRegion, regionOf } from '../core/data.js';
 import { WorldMap } from '../map/worldmap.js';
+import { attachAnswerInput, orList } from '../quiz/answer-input.js';
 import { shuffle } from '../core/rng.js';
 
 const COMBO_DECAY_MS = 10000;
-const AMBIGUOUS_WAIT_MS = 1400;
 const POINTS = 4;
 
 export default {
@@ -30,7 +30,6 @@ export default {
     const remaining = new Set(poolIds);
     const hinted = new Set();
     const found = [];
-    let idleTimer = null;
     let lastCorrect = performance.now();
     let ended = false;
 
@@ -39,7 +38,7 @@ export default {
       type: 'text', placeholder: 'Type a country…', autocomplete: 'off', autocorrect: 'off',
       autocapitalize: 'off', spellcheck: false, 'aria-label': 'Country name',
     });
-    const feedback = h('div.answer-feedback', { 'aria-live': 'polite' }, h('span.muted', 'Exact names are accepted instantly. No need to press Enter.'));
+    const feedback = h('div.answer-feedback', { 'aria-live': 'polite' }, h('span.muted', 'Names count as soon as they are complete. Abbreviations like UK, USA or DRC work too.'));
     const hintBtn = h('button.btn.btn-ghost.btn-sm', { type: 'button', title: 'Reveal a country (breaks your combo)' }, icon('lightbulb', { size: 16 }), 'Hint');
     const mapBox = h('div.typeall-map');
     const side = h('aside.typeall-side', { 'aria-label': 'Progress by group' });
@@ -92,11 +91,9 @@ export default {
       feedback.replaceChildren(node);
     };
 
-    function accept(id) {
-      clearTimeout(idleTimer);
+    function accept(id, how = 'exact') {
       remaining.delete(id);
       found.push(id);
-      input.value = '';
       const c = geo.byId.get(id);
       map.setState(id, 'correct');
       map.pulse(id, { cls: 'pulse-good' });
@@ -109,50 +106,34 @@ export default {
       g.bar.style.width = `${(g.found / g.total) * 100}%`;
       g.el.classList.toggle('is-complete', g.found === g.total);
       g.list.prepend(h('span.found-chip', h('img.flag-xs', { src: flagUrl(c), alt: '' }), c.name));
-      say(h('span', icon('check', { size: 16 }), ` ${c.name}`), 'is-good');
+      say(how === 'fuzzy'
+        ? h('span', icon('check', { size: 16 }), ` ${c.name}. Close enough! It's spelled `, h('b', c.name), '.')
+        : h('span', icon('check', { size: 16 }), ` ${c.name}`), 'is-good');
       if (!remaining.size) end(false);
     }
 
-    function tryAccept(force = false) {
-      if (ended || session.isPaused) return;
-      const text = input.value;
-      if (!norm(text)) return;
-      const id = geo.countryMatcher.match(text, poolIds);
-      if (!id) {
-        if (force) {
-          say(h('span', `“${text}” is not a country in this quiz.`), 'is-bad');
-          input.classList.remove('shake');
-          void input.offsetWidth;
-          input.classList.add('shake');
-          session.breakCombo();
-        }
-        return;
-      }
-      if (!remaining.has(id)) {
-        if (force || !geo.countryMatcher.isAmbiguous(text, id, remaining)) {
-          say(h('span', `${geo.byId.get(id).name} is already on the map.`), 'is-warn');
-          input.value = '';
-        }
-        return;
-      }
-      if (!force && geo.countryMatcher.isAmbiguous(text, id, remaining)) {
-        say(h('span', 'Press ', h('kbd', 'Enter'), ` for ${geo.byId.get(id).name}, or keep typing…`), 'is-info');
-        clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => tryAccept(true), AMBIGUOUS_WAIT_MS);
-        return;
-      }
-      accept(id);
-    }
-
-    input.addEventListener('input', () => {
-      clearTimeout(idleTimer);
-      tryAccept(false);
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        tryAccept(true);
-      }
+    const regionLabel = regionOf(config.region).label;
+    const answer = attachAnswerInput(input, {
+      pool: poolIds,
+      isOpen: (id) => remaining.has(id),
+      isActive: () => !ended && !session.isPaused,
+      onAccept: (id, { how }) => accept(id, how),
+      onAlready: (id) => say(h('span', `${geo.byId.get(id).name} is already on the map.`), 'is-warn'),
+      onOutside: (id) => {
+        const c = geo.byId.get(id);
+        say(h('span', icon('info', { size: 16 }), ` ${c.name} is in ${c.continent}, not ${regionLabel}.`), 'is-warn');
+      },
+      onShared: (ids, text) => say(h('span', `“${text.trim()}” could be ${orList(ids)}. Add a little more.`), 'is-info'),
+      onNote: (msg) => say(h('span', icon('info', { size: 16 }), ' ', msg), 'is-warn'),
+      onWaiting: (id, others) => say(h('span', 'Press ', h('kbd', 'Enter'), ' or space for ', h('b', geo.byId.get(id).name),
+        others.length ? `, or keep typing for ${orList(others)}` : ', or keep typing'), 'is-info'),
+      onUnknown: (text, near) => {
+        say(h('span', `“${text.trim()}” is not a country we know.`, near.length ? ` Did you mean ${orList(near)}?` : ' Check the spelling?'), 'is-bad');
+        input.classList.remove('shake');
+        void input.offsetWidth;
+        input.classList.add('shake');
+        session.breakCombo();
+      },
     });
 
     function hint() {
@@ -181,7 +162,7 @@ export default {
     function end(gaveUp) {
       if (ended) return;
       ended = true;
-      clearTimeout(idleTimer);
+      answer.destroy();
       clearInterval(decay);
       const missed = pool.filter((c) => remaining.has(c.id)).map((c) => c.id);
       const mapStates = {};
@@ -193,7 +174,7 @@ export default {
     return {
       destroy() {
         ended = true;
-        clearTimeout(idleTimer);
+        answer.destroy();
         clearInterval(decay);
         window.removeEventListener('keydown', onKey);
         map.destroy();

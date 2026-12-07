@@ -141,3 +141,14 @@
   .prog-cell { min-width: 0; border-radius: 3px; }
 }
 [data-theme='light'] .prog-medal.is-on .prog-tier { color: color-mix(in srgb, var(--tier) 40%, var(--text)); }
+
+/* No more level badge / mastery section (XP and mastery were removed): a full-year activity grid fills the card. */
+.prog-heat-months,
+.prog-heat-grid { grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 3px; }
+.prog-heat-wrap { min-width: 720px; }
+.prog-cell { min-width: 0; border-radius: 3px; }
+.prog-hero-sub { margin-top: 6px; }
+@media (max-width: 600px) {
+  .prog-heat-wrap { min-width: 640px; }
+  .prog-heat-grid { grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
+}

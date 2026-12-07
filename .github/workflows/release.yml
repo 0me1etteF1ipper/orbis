@@ -1,0 +1,35 @@
+name: Build the Orbis app
+
+# Every push to main rebuilds the download-and-run app (dist/Orbis.zip) and publishes it as the "latest"
+# release, so this link always serves the newest version:
+#   https://github.com/0me1etteF1ipper/orbis/releases/latest/download/Orbis.zip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build dist/Orbis.zip
+        run: python3 -I tools/bundle.py
+
+      - name: Publish as the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/Orbis.zip \
+            --title "Orbis (latest build)" \
+            --notes "Download **Orbis.zip** below, unzip it, then double-click **Start Orbis.cmd** (Windows) or run **start-orbis.sh** (Linux / macOS). No install needed. Built from ${GITHUB_SHA::7}." \
+            --latest

@@ -11,7 +11,6 @@ import { navigate } from '../core/router.js';
 import { modal } from '../core/fx.js';
 import { WorldMap } from '../map/worldmap.js';
 import { segmented } from './settings.js';
-import { goalRing } from './shell.js';
 import { todayKey } from '../core/rng.js';
 
 const greeting = () => {
@@ -19,16 +18,9 @@ const greeting = () => {
   return hr < 5 ? 'Up late' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-function starsEl(n, size = 14) {
-  return h('span.mini-stars', [0, 1, 2].map((i) => h(`span${i < n ? '.on' : ''}`, icon('star', { size }))));
-}
-
 export function mountHome(root) {
-  const lv = store.levelInfo();
   const st = store.streakInfo();
-  const dp = store.dailyProgress();
   const state = store.getState();
-  const masteredAll = Object.values(state.mastery).reduce((n, m) => n + Object.values(m).filter((e) => e.b >= 5).length, 0);
   const acc = state.stats.answered ? pct(state.stats.correct, state.stats.answered) : null;
   let map = null;
   let spotlightTimer = null;
@@ -40,13 +32,13 @@ export function mountHome(root) {
   const mapBox = h('div.hero-map');
   const hero = h('section.hero',
     h('div.hero-text',
-      h('div.eyebrow', `${greeting()}${store.setting('name') ? ', ' + store.setting('name') : ''} · Level ${lv.level} ${lv.title}`),
+      h('div.eyebrow', `${greeting()}${store.setting('name') ? ', ' + store.setting('name') : ''}`),
       h('h1.hero-title', 'Learn the world, ', h('span.grad-text', 'one country at a time.')),
-      h('p.hero-sub', `${geo.countries.length} countries · ${readyModes} quiz modes ready, ${QUIZZES.length - readyModes} more on the way · progress saved on this device`),
+      h('p.hero-sub', `${geo.countries.length} countries · ${readyModes} quiz modes${readyModes < QUIZZES.length ? `, ${QUIZZES.length - readyModes} more on the way` : ''} · daily challenge · spaced-repetition review · progress saved on this device`),
       h('div.hero-stats',
         statTile('flame', `${st.current} day${st.current === 1 ? '' : 's'}`, st.activeToday ? 'Streak: today done' : 'Streak: play today', st.activeToday ? '.is-hot' : ''),
-        h('div.stat-tile', h('div.stat-ring', goalRing(dp.progress, 38, dp.done)), h('div', h('div.stat-value', `${Math.min(dp.xp, dp.goal)} / ${dp.goal}`), h('div.stat-label', dp.done ? 'Daily goal reached' : 'Daily XP goal'))),
-        statTile('graduation-cap', String(masteredAll), 'Skills mastered'),
+        statTile('play', String(state.stats.quizzes), state.stats.quizzes === 1 ? 'Quiz played' : 'Quizzes played'),
+        statTile('book-open', `${Object.keys(state.atlasSeen).length} / ${geo.countries.length}`, 'Explored in the Atlas'),
         statTile('target', acc == null ? '—' : `${acc}%`, 'Accuracy'))),
     h('div.hero-visual', mapBox, spotlight));
 
@@ -56,12 +48,12 @@ export function mountHome(root) {
   const soonFoot = (label) => h('div.feature-foot', h('span.small.muted', label), h('span.badge.badge-soon', icon('sparkles', { size: 13 }), 'Coming soon'));
   const dailyCard = !isPlayable('daily')
     ? h('section.card.feature-card.daily-card.is-soon',
-        h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', '+50 XP')),
+        h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', 'New every day')),
         h('h3', 'Daily Challenge'),
         h('p.muted', daily.tagline),
         soonFoot(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })))
     : h(`section.card.feature-card.daily-card${done ? '.is-done' : ''}`,
-    h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', '+50 XP')),
+    h('div.feature-top', h(`div.feature-icon.hue-${daily.hue}`, icon('calendar', { size: 22 })), h('span.badge.badge-gold', 'New every day')),
     h('h3', 'Daily Challenge'),
     h('p.muted', done ? `Done for today: ${done.score}/${done.total}. A new set unlocks at midnight.` : daily.tagline),
     h('div.feature-foot',
@@ -89,16 +81,24 @@ export function mountHome(root) {
       h('span.small.muted', 'Spaced repetition'),
       h('button.btn.btn-sm.' + (due ? 'btn-primary' : 'btn-ghost'), { type: 'button', onclick: () => navigate('#/play/review') }, icon('play', { size: 15 }), due ? 'Review now' : 'Practice')));
 
+  const communityCard = h('section.card.feature-card.community-card',
+    h('div.feature-top', h('div.feature-icon.hue-violet', icon('users', { size: 22 })), h('span.badge', '50+ quizzes')),
+    h('h3', 'Community'),
+    h('p.muted', 'Fan favourites like landlocked countries and first-two-letters, plus quizzes you make and share.'),
+    h('div.feature-foot',
+      h('a.btn.btn-ghost.btn-sm', { href: '#/create' }, icon('plus', { size: 15 }), 'Make one'),
+      h('a.btn.btn-primary.btn-sm', { href: '#/community' }, icon('compass', { size: 15 }), 'Browse')));
+
   const atlasCard = !FEATURES.atlas
     ? h('section.card.feature-card.atlas-card.is-soon',
         h('div.feature-top', h('div.feature-icon.hue-blue', icon('book-open', { size: 22 }))),
         h('h3', 'The Atlas'),
-        h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and your mastery.'),
+        h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and fun facts.'),
         soonFoot('Study mode'))
     : h('section.card.feature-card.atlas-card',
     h('div.feature-top', h('div.feature-icon.hue-blue', icon('book-open', { size: 22 })), h('span.badge', `${Object.keys(state.atlasSeen).length}/${geo.countries.length} visited`)),
     h('h3', 'The Atlas'),
-    h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and your mastery.'),
+    h('p.muted', 'Explore every country: flags, capitals, neighbours, languages and fun facts.'),
     h('div.feature-foot',
       h('span.small.muted', 'Study mode'),
       h('a.btn.btn-ghost.btn-sm', { href: '#/atlas' }, icon('compass', { size: 15 }), 'Explore')));
@@ -126,9 +126,9 @@ export function mountHome(root) {
 
   root.replaceChildren(h('div.page.home',
     hero,
-    h('div.feature-row', dailyCard, reviewCard, atlasCard),
+    h('div.feature-row', dailyCard, reviewCard, atlasCard, communityCard),
     h('section.quiz-section',
-      h('div.section-head', h('div', h('h2', 'Quiz modes'), h('p.muted.small', 'Pick a region, then a challenge. Stars show your best for that region.')), chips),
+      h('div.section-head', h('div', h('h2', 'Quiz modes'), h('p.muted.small', 'Pick a region, then a challenge. Your best score for each region is saved.')), chips),
       grid)));
 
   // ---------- spotlight map (ambient learning) — built synchronously (no rAF dependency)
@@ -192,7 +192,7 @@ function quizCard(q, region, i) {
     ? best.metric ? `Best: ${best.metric.value} ${best.metric.label.toLowerCase()}` : `Best: ${best.score}/${best.total}${best.timeMs ? ' · ' + fmtTime(best.timeMs) : ''}`
     : plays ? 'Not played in this region' : 'Not played yet';
   const card = h(`article.quiz-card.hue-${q.hue}`, { tabIndex: 0, role: 'button', 'aria-label': `${q.title}: ${q.tagline}`, style: { animationDelay: `${i * 40}ms` } },
-    h('div.qc-top', h('div.qc-icon', icon(q.icon, { size: 22 })), starsEl(best ? best.stars : 0)),
+    h('div.qc-top', h('div.qc-icon', icon(q.icon, { size: 22 }))),
     h('h3.qc-title', q.title),
     h('p.qc-tagline', q.tagline),
     h('div.qc-tags', (q.tags || []).map((t) => h('span.tag', t))),
@@ -228,7 +228,7 @@ export function openSetup(q) {
     info.replaceChildren(...[
       h('span.chip', icon('globe', { size: 14 }), `${len} ${len === 1 ? 'country' : 'countries'}`),
       q.timer && opts.timed ? h('span.chip', icon('clock', { size: 14 }), timeLabel()) : h('span.chip', icon('clock', { size: 14 }), 'Untimed'),
-      q.skill ? h('span.chip', icon('graduation-cap', { size: 14 }), 'Trains mastery') : null,
+      q.skill ? h('span.chip', icon('graduation-cap', { size: 14 }), 'Feeds Smart Review') : null,
     ].filter(Boolean));
   };
   const section = (label, control) => h('div.setup-section', h('div.setup-label', label), control);

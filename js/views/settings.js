@@ -1,4 +1,4 @@
-/** Settings modal: theme, sound, motion, daily goal, default answer mode, reset. */
+/** Settings modal: theme, sound, motion, default answer mode, reset. */
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import * as store from '../core/store.js';
@@ -36,7 +36,7 @@ export function openSettings() {
       store.setSetting('theme', v);
       applyTheme(v);
     })),
-    row('Sound effects', 'Subtle chimes for answers, combos and level-ups', segmented([{ value: true, label: 'On', icon: 'volume' }, { value: false, label: 'Off', icon: 'volume-x' }], store.setting('sound'), (v) => {
+    row('Sound effects', 'Subtle chimes for answers and streaks', segmented([{ value: true, label: 'On', icon: 'volume' }, { value: false, label: 'Off', icon: 'volume-x' }], store.setting('sound'), (v) => {
       store.setSetting('sound', v);
       if (v) sfx.correct();
     })),
@@ -44,14 +44,13 @@ export function openSettings() {
       store.setSetting('motion', v);
       applyMotion(v);
     })),
-    row('Daily goal', 'XP needed each day to fill the ring', segmented([{ value: 50, label: 'Casual 50' }, { value: 100, label: 'Regular 100' }, { value: 200, label: 'Serious 200' }], store.setting('dailyGoal'), (v) => store.setSetting('dailyGoal', v))),
     row('Default answers', 'Used when a quiz offers both', segmented([{ value: 'choice', label: 'Multiple choice' }, { value: 'type', label: 'Typing' }], store.setting('answerMode'), (v) => store.setSetting('answerMode', v))),
     h('div.setting-row.danger-zone',
-      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears XP, streaks, bests, mastery and achievements on this device.')),
+      h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears streaks, personal bests, review history and achievements on this device.')),
       h('button.btn.btn-danger.btn-sm', {
         type: 'button',
         onclick: async () => {
-          const ok = await confirmDialog({ title: 'Reset all progress?', message: 'This permanently deletes your XP, streak, personal bests, mastery and achievements. Settings are kept.', confirmLabel: 'Reset everything', danger: true });
+          const ok = await confirmDialog({ title: 'Reset all progress?', message: 'This permanently deletes your streak, personal bests, review history and achievements. Settings are kept.', confirmLabel: 'Reset everything', danger: true });
           if (ok) {
             store.resetAll();
             toast({ msg: 'Progress reset. Fresh start!', icon: 'refresh' });

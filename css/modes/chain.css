@@ -1,0 +1,421 @@
+/* Grow the Map (chain): build the map outward, one bordering country at a time. Tokens from css/base.css only. */
+
+.chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+}
+.chain .answer-field {
+  min-width: 0;
+}
+.chain-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------- map */
+
+.chain-mapwrap {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  display: flex;
+}
+.chain-map {
+  flex: 1;
+  min-width: 0;
+}
+/* frontier: the countries you can add right now */
+.chain-map .country.is-neighbor {
+  fill: color-mix(in srgb, var(--accent) 30%, var(--land));
+  animation: chain-breathe 2.4s ease-in-out infinite;
+}
+.chain-map .tiny.is-neighbor .tiny-dot {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--land));
+}
+@keyframes chain-breathe {
+  50% {
+    fill: color-mix(in srgb, var(--accent) 46%, var(--land));
+  }
+}
+.chain-map .country.is-correct {
+  animation: chain-placed 0.8s ease-out;
+}
+@keyframes chain-placed {
+  0% {
+    fill: color-mix(in srgb, var(--m-correct) 35%, white);
+  }
+}
+.chain-map .map-line.chain-link {
+  stroke: var(--m-correct);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 5 5;
+  pointer-events: none;
+  animation:
+    chain-link-fade 1.6s ease-out both,
+    chain-link-march 0.6s linear infinite;
+}
+@keyframes chain-link-fade {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes chain-link-march {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+.chain-map .chain-seed-label .label-text {
+  font-size: 11px;
+}
+
+.chain-frontier {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border-2);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-1);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.chain-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 40%, var(--land));
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.chain-frontier.is-done {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+}
+.chain-frontier.is-done .chain-swatch {
+  background: var(--m-correct);
+  border-color: transparent;
+}
+
+/* --------------------------------------------------------------- side panel */
+
+.chain-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.chain-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.chain-title .icon {
+  color: var(--accent);
+}
+.chain-title-extra {
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chain-built {
+  font: 700 34px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.chain-of {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chain-pct {
+  font: 700 16px var(--font-display);
+  color: var(--good);
+  font-variant-numeric: tabular-nums;
+}
+.chain-bar {
+  height: 10px;
+  margin: 10px 0 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.chain-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--m-correct);
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chain-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chain-lands {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chain-land {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chain-land-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.chain-land-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chain-land-count {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chain-land.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.chain-land.is-active .chain-land-icon {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+.chain-land.is-done .chain-land-icon {
+  background: color-mix(in srgb, var(--m-correct) 22%, transparent);
+  color: var(--good);
+}
+.chain-land.is-done {
+  animation: fade-up 0.3s ease both;
+}
+.chain-land.is-locked {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.chain-log-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.chain-log {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0 2px 2px 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.chain-log-empty {
+  padding: 12px;
+  border: 1px dashed var(--border-2);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chain-entry {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+  animation: chain-entry-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes chain-entry-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.chain-entry-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chain-entry-sub {
+  flex: none;
+  max-width: 55%;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chain-entry.is-seed {
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface-2));
+}
+.chain-entry.is-seed .chain-entry-sub {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------- empty pool (Oceania) */
+
+.chain-empty {
+  display: grid;
+  place-items: center;
+}
+.chain-empty .empty-state {
+  max-width: 600px;
+}
+.chain-empty .hud-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+.chain-empty-actions .icon {
+  color: inherit;
+}
+.chain-empty-actions,
+.chain-empty-regions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* --------------------------------------------------------------- motion */
+
+[data-motion='reduced'] .chain-map .country.is-neighbor,
+[data-motion='reduced'] .chain-map .country.is-correct,
+[data-motion='reduced'] .chain-entry {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chain-map .country.is-neighbor,
+  .chain-map .country.is-correct,
+  .chain-entry {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 960px) {
+  .chain {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .chain-mapwrap {
+    min-height: 260px;
+  }
+  .chain-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: 240px;
+    gap: 10px 14px;
+    padding: 12px;
+  }
+  .chain-progress {
+    grid-column: 1;
+  }
+  .chain-lands-wrap {
+    grid-column: 1;
+  }
+  .chain-log-wrap {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .chain-mapwrap {
+    min-height: 230px;
+  }
+  .chain-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .chain-progress,
+  .chain-lands-wrap,
+  .chain-log-wrap {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .chain-built {
+    font-size: 26px;
+  }
+  .chain-log {
+    overflow: visible;
+  }
+  .chain-frontier {
+    left: 8px;
+    top: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}

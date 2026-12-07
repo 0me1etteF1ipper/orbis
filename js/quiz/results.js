@@ -2,29 +2,28 @@
  * Results screen shared by every quiz.
  *   showResults(root, payload, { onRetry, onPractice(ids), onHome })
  * payload = what QuizSession.finish() passes to onFinish:
- *   { result, summary, bonuses, answerXP, missed: [ids], mapStates: {id: state}|null,
- *     details: [{ id, correct, given, expected, prompt }]|null, levelBefore, levelAfter }
+ *   { result, summary, missed: [ids], mapStates: {id: state}|null,
+ *     details: [{ id, correct, given, expected, prompt }]|null, title }
+ * (No XP, levels or stars: removed at the user's request.)
  */
 import { h, fmtTime, pct } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { geo, regionOf, flagUrl, countriesIn, mapOptionsForRegion } from '../core/data.js';
 import { confetti, countUp } from '../core/fx.js';
-import { sfx } from '../core/sound.js';
 import { TIER_COLORS } from '../core/achievements.js';
 import { WorldMap } from '../map/worldmap.js';
 import { MODE_LABELS, FEATURES } from './registry.js';
 import { navigate } from '../core/router.js';
 
 export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }) {
-  const { result, summary, bonuses, answerXP, missed = [], mapStates, details, levelBefore, levelAfter } = payload;
+  const { result, summary, missed = [], mapStates, details, title } = payload;
   const p = pct(result.score, result.total);
-  const stars = summary.stars;
   const region = regionOf(result.region);
+  const customId = String(result.region).startsWith('list:custom:') ? String(result.region).slice('list:custom:'.length) : null;
   let reviewMap = null;
 
   // ---------- hero
   const ring = scoreRing(p);
-  const starRow = h('div.stars', [0, 1, 2].map((i) => h(`span.star${i < stars ? '.on' : ''}`, { style: { animationDelay: `${0.35 + i * 0.18}s` } }, icon('star', { size: 30 }))));
   const metric = result.metric
     ? h('div.chip.chip-strong', icon('target', { size: 14 }), `${result.metric.label}: ${result.metric.value}`)
     : null;
@@ -38,38 +37,25 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
   const hero = h('section.card.results-hero',
     h('div.results-head',
       h(`div.hud-icon.hue-${quiz.hue}`, icon(quiz.icon, { size: 22 })),
-      h('div', h('div.results-title', quiz.title), h('div.muted.small', [quiz.regions ? region.label : null, MODE_LABELS[result.mode]].filter(Boolean).join(' · ')))),
+      h('div', h('div.results-title', title || quiz.title), h('div.muted.small', [quiz.regions && !String(result.region).startsWith('list:') ? region.label : null, quiz.modeLabel || MODE_LABELS[result.mode]].filter(Boolean).join(' · ')))),
     h('div.results-main',
       ring.el,
       h('div.results-score',
         h('div.results-headline', headline),
         h('div.score-big', scoreBig, h('span.score-of', ` / ${result.total}`)),
-        starRow,
         h('div.row.gap-2.wrap',
           h('div.chip', icon('clock', { size: 14 }), fmtTime(result.timeMs)),
-          result.maxCombo ? h('div.chip', icon('flame', { size: 14 }), `Best combo ${result.maxCombo}`) : null,
+          result.maxCombo > 1 ? h('div.chip', icon('flame', { size: 14 }), `Best run: ${result.maxCombo} in a row`) : null,
           metric),
         pbLine)),
     h('div.results-actions',
       h('button.btn.btn-primary.btn-lg', { type: 'button', onclick: onRetry, autofocus: true }, icon('refresh'), 'Play again'),
       missed.length && onPractice ? h('button.btn.btn-secondary.btn-lg', { type: 'button', onclick: () => onPractice(missed) }, icon('graduation-cap'), `Practice missed (${missed.length})`) : null,
-      h('button.btn.btn-ghost.btn-lg', { type: 'button', onclick: onHome }, icon('home'), 'Home')));
-
-  // ---------- XP & level
-  const levelBar = h('i', { style: { width: `${Math.round((levelBefore?.progress || 0) * 100)}%` } });
-  const xpNum = h('span', '0');
-  const leveledUp = levelAfter.level > (levelBefore?.level || levelAfter.level);
-  const xpCard = h('section.card.xp-card',
-    h('div.card-kicker', icon('zap', { size: 14 }), 'Experience'),
-    h('div.xp-total', '+', xpNum, h('span.xp-unit', ' XP')),
-    h('ul.xp-list',
-      h('li', h('span', 'Answers'), h('b', `+${answerXP}`)),
-      bonuses.map((b) => h('li', h('span', b.label), h('b', `+${b.xp}`)))),
-    h('div.level-line',
-      h('div.level-badge', `Lv ${levelAfter.level}`),
-      h('div.level-meta', h('div.small', levelAfter.title), h('div.progress', levelBar)),
-      h('div.small.muted', `${levelAfter.into}/${levelAfter.needed}`)),
-    leveledUp ? h('div.levelup-banner', icon('sparkles', { size: 16 }), `Level up! You are now a ${levelAfter.title}.`) : null);
+      h('button.btn.btn-ghost.btn-lg', { type: 'button', onclick: onHome }, icon('home'), 'Home'),
+      // User-made quizzes link back to their page; built-in quizzes to their discussion thread.
+      customId
+        ? h('a.btn.btn-ghost.btn-lg', { href: `#/quiz/${customId}` }, icon('book-open'), 'Quiz page')
+        : !String(result.region).startsWith('list:') ? h('a.btn.btn-ghost.btn-lg', { href: `#/quiz/builtin:${quiz.id}` }, icon('users'), 'Discuss') : null));
 
   const achCard = summary.unlocked && summary.unlocked.length
     ? h('section.card.ach-card',
@@ -130,7 +116,7 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
 
   root.replaceChildren(h('div.page.results',
     hero,
-    h('div.results-grid', xpCard, achCard),
+    achCard,
     reviewCard,
     missedCard));
 
@@ -138,12 +124,7 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
   setTimeout(() => {
     ring.animate();
     countUp(scoreBig, 0, result.score, { duration: 900 });
-    countUp(xpNum, 0, result.xpEarned, { duration: 1100 });
-    setTimeout(() => {
-      levelBar.style.width = `${Math.round(levelAfter.progress * 100)}%`;
-    }, 400);
     if (p >= 80 || summary.newBest) setTimeout(() => confetti(), 250);
-    if (leveledUp) setTimeout(() => sfx.levelup(), 700);
   }, 30);
 
   return {

@@ -6,7 +6,7 @@ import { icon } from './core/icons.js';
 import { loadData } from './core/data.js';
 import * as store from './core/store.js';
 import { route, startRouter } from './core/router.js';
-import { toast, confetti } from './core/fx.js';
+import { toast } from './core/fx.js';
 import { sfx } from './core/sound.js';
 import { mountShell } from './views/shell.js';
 import { mountHome } from './views/home.js';
@@ -36,7 +36,7 @@ async function boot() {
     return;
   }
   if (!window.d3 || !window.topojson) {
-    fatal(view, 'Map libraries did not load', 'Orbis loads d3 and topojson from a CDN. Check your internet connection and reload.');
+    fatal(view, 'Map libraries did not load', 'The files in the vendor/ folder (d3 and topojson) are missing. Re-download Orbis and try again.');
     return;
   }
   try {
@@ -53,18 +53,18 @@ async function boot() {
   route('/atlas', lazy('./views/atlas.js'));
   route('/atlas/:id', lazy('./views/atlas.js'));
   route('/progress', lazy('./views/progress.js'));
+  route('/community', lazy('./views/community.js'));
+  route('/create', lazy('./views/create.js'));
+  route('/create/:id', lazy('./views/create.js'));
+  route('/quiz/:id', lazy('./views/userquiz.js'));
+  route('/social', lazy('./views/social.js'));
+  route('/social/:tab', lazy('./views/social.js'));
+  route('/social/:tab/:id', lazy('./views/social.js'));
 
-  store.on('levelup', (info) => {
-    const newRank = store.titleFor(info.level - 1) !== info.title;
-    toast({ title: `Level ${info.level} reached!`, msg: newRank ? `New rank: ${info.title}.` : `${info.needed} XP to the next level.`, icon: 'sparkles', kind: 'gold', timeout: 4200 });
-    sfx.levelup();
-    if (!document.body.classList.contains('in-quiz')) confetti({ count: 120 });
-  });
   store.on('achievement', (a) => {
     toast({ title: 'Achievement unlocked', msg: `${a.title}: ${a.desc}`, icon: a.icon, kind: 'gold', timeout: 4800 });
     sfx.achievement();
   });
-  store.on('goal', ({ goal }) => toast({ title: 'Daily goal reached!', msg: `${goal} XP today. Your streak is safe.`, icon: 'target', kind: 'good', timeout: 3800 }));
 
   startRouter(view);
 }
