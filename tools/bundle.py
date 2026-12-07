@@ -283,7 +283,7 @@ if command -v flatpak >/dev/null 2>&1; then
   for id in com.google.Chrome org.chromium.Chromium com.microsoft.Edge com.brave.Browser com.vivaldi.Vivaldi; do
     if flatpak info "$id" >/dev/null 2>&1; then
       PROFILE="$HOME/.var/app/$id/data/orbis-app-profile"
-      mkdir -p "$PROFILE"
+      if [ -z "$ORBIS_DRY_RUN" ]; then mkdir -p "$PROFILE"; fi
       run flatpak run --filesystem="$DIR:ro" "$id" --app="$URL" $SIZE --user-data-dir="$PROFILE" --no-first-run --no-default-browser-check
     fi
   done
