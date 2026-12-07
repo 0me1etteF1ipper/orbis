@@ -289,15 +289,6 @@
 .quiz-card:hover .qc-play {
   transform: translateX(2px);
 }
-.mini-stars {
-  display: flex;
-  gap: 2px;
-  color: var(--surface-3);
-}
-.mini-stars .on {
-  color: var(--gold);
-}
-
 @media (max-width: 1000px) {
   .hero {
     grid-template-columns: 1fr;

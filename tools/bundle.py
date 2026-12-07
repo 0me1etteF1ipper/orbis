@@ -112,7 +112,8 @@ def transform(path, src):
 
 def bundle():
     modules = {}
-    for dirpath, _, files in os.walk(os.path.join(ROOT, 'js')):
+    for dirpath, dirnames, files in os.walk(os.path.join(ROOT, 'js')):
+        dirnames.sort()  # same module order on every machine, so builds are reproducible
         for f in sorted(files):
             if f.endswith('.js') and not f.endswith('.bundle.js'):
                 full = os.path.join(dirpath, f)
@@ -179,20 +180,87 @@ start "" "%APP%"
 '''
 
 LINUX_SH = r'''#!/bin/sh
-# Orbis - opens the geography trainer in its own app window (Chrome, Chromium, Edge or Brave).
-# Start it from your file manager (right-click > "Run as a Program") or from a terminal:  ./start-orbis.sh
-# Also works on macOS. Set ORBIS_DRY_RUN=1 to print the command instead of running it.
+# Orbis: opens the geography trainer in its own window, like an app.
+#
+#   ./start-orbis.sh              start Orbis
+#   ./start-orbis.sh --install    add Orbis to your app menu (run it again if you move this folder)
+#   ./start-orbis.sh --uninstall  remove Orbis from your app menu
+#
+# Works on Ubuntu, Debian, Mint, Fedora, Arch and other Linux systems, and on macOS. The app window comes from
+# Chrome, Chromium, Edge, Brave or Vivaldi (normal, Snap or Flatpak); without one of those, Orbis opens in your
+# default browser (e.g. Firefox). ORBIS_DRY_RUN=1 prints the command instead of running it.
+
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 APP="$DIR/app/index.html"
+ENTRY="${XDG_DATA_HOME:-$HOME/.local/share}/applications/orbis.desktop"
 if [ ! -f "$APP" ]; then
   echo "Orbis could not find app/index.html next to this script. Unzip the whole Orbis folder first." >&2
   exit 1
 fi
+
+case "$1" in
+  -h|--help)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0 ;;
+  --install)
+    if [ "$(uname)" = "Darwin" ]; then
+      echo "The app menu entry is for Linux. On macOS, start Orbis with ./start-orbis.sh"
+      exit 0
+    fi
+    if printf '%s' "$DIR" | grep -q '["`$\%]'; then
+      echo "Orbis can't make a menu entry for a folder path that contains \" \` \$ \\ or %. Move the Orbis folder (for example to ~/Orbis) and try again." >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname -- "$ENTRY")" || exit 1
+    cat > "$ENTRY" <<EOF || exit 1
+[Desktop Entry]
+Type=Application
+Name=Orbis
+GenericName=Geography Trainer
+Comment=Learn the world, one country at a time
+Exec=sh "$DIR/start-orbis.sh"
+Path=$DIR
+Icon=$DIR/app/assets/favicon.svg
+Terminal=false
+Categories=Education;Geography;
+Keywords=geography;quiz;map;flags;capitals;countries;
+StartupNotify=true
+EOF
+    echo "Done! Orbis is in your app menu now: search for \"Orbis\" (from there you can also pin it to your dock)."
+    echo "If you move the Orbis folder, run  ./start-orbis.sh --install  again."
+    exit 0 ;;
+  --uninstall)
+    rm -f "$ENTRY"
+    echo "Removed Orbis from your app menu. To remove Orbis completely, also delete this folder: $DIR"
+    exit 0 ;;
+  "") ;;
+  *)
+    echo "Unknown option: $1 (try ./start-orbis.sh --help)" >&2
+    exit 2 ;;
+esac
+
 URL="file://$(printf '%s' "$APP" | sed -e 's/%/%25/g' -e 's/ /%20/g' -e 's/#/%23/g' -e 's/?/%3F/g')"
 SIZE="--window-size=1360,860"
 
+# Snap browsers (Ubuntu's Chromium and Firefox) can only open files inside your home folder, and not in hidden
+# folders such as ~/.local, so say so when Orbis lives somewhere else.
+case "$DIR/" in
+  "$HOME"/.*) IN_HOME= ;;
+  "$HOME"/*) IN_HOME=1 ;;
+  *) IN_HOME= ;;
+esac
+snap_note() {
+  if [ -z "$IN_HOME" ]; then
+    echo "Note: $1 is a Snap app, and Snap apps can only open files inside your home folder (not in hidden folders)." >&2
+    echo "If Orbis stays blank, move the Orbis folder to ~/Orbis and start it again." >&2
+  fi
+}
+
 run() {
   if [ -n "$ORBIS_DRY_RUN" ]; then echo "$@"; exit 0; fi
+  if [ -t 1 ] && [ "$(uname)" != "Darwin" ] && [ ! -f "$ENTRY" ]; then
+    echo "Starting Orbis... Tip: run  ./start-orbis.sh --install  to add it to your app menu."
+  fi
   nohup "$@" >/dev/null 2>&1 &
   exit 0
 }
@@ -204,13 +272,15 @@ if [ "$(uname)" = "Darwin" ]; then
   run open "$APP"
 fi
 
-for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser brave vivaldi; do
-  if command -v "$b" >/dev/null 2>&1; then run "$b" --app="$URL" $SIZE; fi
+for b in google-chrome google-chrome-stable chromium chromium-browser microsoft-edge microsoft-edge-stable brave-browser brave vivaldi vivaldi-stable; do
+  p=$(command -v "$b" 2>/dev/null) || continue
+  case "$p" in /snap/*) snap_note "$b" ;; esac
+  run "$p" --app="$URL" $SIZE
 done
 
 # Flatpak browsers are sandboxed: give them read access to this folder and their own Orbis profile.
 if command -v flatpak >/dev/null 2>&1; then
-  for id in com.google.Chrome org.chromium.Chromium com.microsoft.Edge com.brave.Browser; do
+  for id in com.google.Chrome org.chromium.Chromium com.microsoft.Edge com.brave.Browser com.vivaldi.Vivaldi; do
     if flatpak info "$id" >/dev/null 2>&1; then
       PROFILE="$HOME/.var/app/$id/data/orbis-app-profile"
       mkdir -p "$PROFILE"
@@ -219,26 +289,41 @@ if command -v flatpak >/dev/null 2>&1; then
   done
 fi
 
-if command -v xdg-open >/dev/null 2>&1; then run xdg-open "$APP"; fi
+# No Chromium-type browser: use the default browser (Firefox on Ubuntu, a Snap there too).
+if command -v xdg-open >/dev/null 2>&1; then
+  if [ -d /snap/firefox ]; then snap_note "Firefox"; fi
+  run xdg-open "$APP"
+fi
 echo "Open this file in your web browser: $APP"
 '''
 
 START_HERE = """ORBIS: learn the world, one country at a time
 ==================================================
 
-1. UNZIP the whole Orbis folder somewhere (Desktop is fine). Don't run it from inside the zip.
+Orbis opens in its own window, like an app. Nothing to install, it works offline (only the fonts need
+internet), and your progress is saved on this computer.
 
-2. START IT
-   Windows:  double-click  "Start Orbis.cmd"
-             (If Windows shows "Windows protected your PC", click "More info" > "Run anyway".
-              It only opens Orbis in Microsoft Edge or Google Chrome.)
-   Linux:    right-click  "start-orbis.sh"  >  "Run as a Program"
-             (or in a terminal:  ./start-orbis.sh )
-   macOS:    run  ./start-orbis.sh  in Terminal, or open  app/index.html
-   Any OS:   you can always just double-click  app/index.html  to play in your browser.
+WINDOWS
+  1. Unzip first: right-click Orbis.zip > "Extract All..." > Extract. (Don't run it from inside the zip.)
+  2. Open the extracted Orbis folder and double-click  "Start Orbis"  (Start Orbis.cmd).
+     If Windows says "Windows protected your PC", click "More info" > "Run anyway".
+     It only opens Orbis in Microsoft Edge or Google Chrome.
+  3. Optional: right-click "Start Orbis" > "Send to" > "Desktop (create shortcut)".
 
-   Orbis opens in its own window, like an app. It works offline (only the fonts need internet).
-   Your progress is saved on this computer.
+LINUX (Ubuntu, Debian, Mint, Fedora, Arch...)
+  Open a terminal in this folder (right-click inside it > "Open in Terminal"), then:
+      ./start-orbis.sh              start Orbis
+      ./start-orbis.sh --install    add Orbis to your app menu, so you can start it (and pin it) like any app
+      ./start-orbis.sh --uninstall  remove it from the app menu again
+  If it says "Permission denied", type  sh start-orbis.sh  instead.
+  Ubuntu: keep this folder inside your home folder (for example ~/Orbis). Ubuntu's browsers are
+  Snaps, and Snaps can't open files anywhere else.
+
+MACOS
+  In Terminal, in this folder:  ./start-orbis.sh   (or just open app/index.html)
+
+ANY COMPUTER
+  Double-click  app/index.html  to play in your normal web browser.
 
 WHAT TO PLAY
   * Name the Countries: type every country you know; the map fills in as you go.
@@ -247,6 +332,7 @@ WHAT TO PLAY
   * Mystery Country: hot/cold guessing.
   * Daily Challenge and Smart Review (it brings back what you missed at the right time).
   * Atlas: explore every country's flag, capital, neighbours and facts.
+  * Community: 50+ fan-favourite lists, and quizzes you make yourself.
 
 TIPS
   * Pick a region with the chips above the quiz cards (World, Africa, Europe...).

@@ -30,8 +30,8 @@ https://0me1ettef1ipper.github.io/orbis/ about a minute later, so test before yo
 ## Who's doing what
 
 Open a GitHub **Issue** for each piece of work (e.g. "Flags quiz", "Atlas page") and assign yourself before
-starting, so we never build the same thing twice. Modes that still need building are marked
-`status: 'soon'` in `js/quiz/registry.js`.
+starting, so we never build the same thing twice. A mode you've started but not finished can be listed in
+`js/quiz/registry.js` with `status: 'soon'`: it shows as "Coming soon" until you remove that line.
 
 ## Where things live
 
@@ -40,10 +40,12 @@ starting, so we never build the same thing twice. Modes that still need building
 | `CLAUDE.md` | architecture, APIs and conventions (the spec; Claude Code agents read it too) |
 | `js/quizzes/` | one file per quiz mode (`typeall.js` is the reference example) |
 | `js/views/` | screens: home, progress, atlas… |
-| `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, scoring, XP and streaks |
+| `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, answer matching, scoring, streaks and achievements |
 | `css/` | styles (only use the colour variables from `css/base.css` so dark/light themes work) |
 | `data/`, `assets/flags/` | generated geography data and flags (rebuild with `tools/build_data.py`) |
-| `tools/` | dev server, headless screenshots, data builder, `bundle.py` (makes the double-click zip) |
+| `tools/` | dev server, headless screenshots, data builder, `bundle.py` (makes the download-and-run zip) |
+| `docs/` | how to put the community online (`COMMUNITY.md`) and the README screenshots |
+| `.github/` | the build that publishes `Orbis.zip` on every push, and its release notes (`RELEASE_NOTES.md`) |
 
 ## Using Claude Code (optional)
 

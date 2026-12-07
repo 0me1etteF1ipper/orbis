@@ -15,6 +15,9 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 - `tools/shot.py` drives **headless Chrome** (no visible window needed): `--nav URL`, `--js CODE` (prints the
   JSON result), `--wait MS`, `--size WxH`, `--full`, `--shot FILE`. It prints page console errors as
   `[console.error] …`. **Every feature must load with zero console errors.** Look at your screenshots with Read.
+  `--nav` waits for a page load, which a hash change never fires: in one run, `--nav` once, then switch routes with
+  `--js "location.hash='#/atlas/FRA'" --wait 1200`. `--js` has no top-level `await`: wrap async code in
+  `(async () => { … })()`.
 - Write screenshots and other scratch files to `/tmp/` or your scratchpad, never inside the project.
 - Dev server for agents: start one on a free port if needed: `python3 tools/serve.py 8770 &` (kill it when done).
 - No test runner exists. Verify behaviour by driving the UI with `--js` (dispatch `input`/`keydown` events, click
@@ -22,8 +25,13 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 - Data rebuild (only the data-curator agent): `python3 -I tools/build_data.py --build <raw_dir> .`.
   `--fetch <new_empty_dir>` downloads the raw sources.
 - Desktop app: `python3 -I tools/bundle.py` → `dist/Orbis/` + `dist/Orbis.zip` (`Start Orbis.cmd` for Windows,
-  `start-orbis.sh` for Linux/macOS, `app/index.html` works by double-click; no server). GitHub Actions
-  (`.github/workflows/release.yml`) rebuilds it on every push to `main` and publishes it as the "latest" release.
+  `start-orbis.sh` for Linux/macOS, `app/index.html` works by double-click; no server). `start-orbis.sh` is POSIX
+  `sh` (Ubuntu runs it with dash): it opens a Chromium-type browser in app mode (native, Snap or Flatpak; Snaps
+  can only read the home folder), else `xdg-open`; `--install`/`--uninstall` manage an app-menu entry
+  (`~/.local/share/applications/orbis.desktop`), `ORBIS_DRY_RUN=1` prints the command. GitHub Actions
+  (`.github/workflows/release.yml`) rebuilds it on every push to `main`, smoke-tests it on Ubuntu (unzip, dash,
+  launcher, menu entry, headless Chrome from `file://`) and publishes it as the "latest" release with
+  `.github/RELEASE_NOTES.md` (the install instructions).
   Test it with `tools/shot.py --allow-dir <dir> --nav file://<dir>/Orbis/app/index.html`. The bundler understands
   `import {a, b as c} from`, `import * as x from`, default imports, `export function|const|let|class`,
   `export default`, `export { a, b as c }` and dynamic `import()`. Don't use `export * from` or destructuring exports.
@@ -56,6 +64,7 @@ js/views/                home, play, shell, settings [core]; atlas, progress, co
                          social [feature owner]
 js/community/backend.js  async community data layer (LocalBackend on localStorage today) [feature owner]
 docs/COMMUNITY.md        how to put the community online (Supabase schema + RLS)
+docs/screenshots/        README images (WebP) + social-card.jpg (link previews; og:image in index.html)
 vendor/                  d3 + topojson-client (offline)
 .github/workflows/       release.yml: builds dist/Orbis.zip on every push to main
 data/                    countries.json, world.topo.json (generated, do not hand-edit) [data-curator]
