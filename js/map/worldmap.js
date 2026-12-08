@@ -13,6 +13,8 @@
  *     onBackgroundClick: ([lon, lat], event) => {},       // ocean / out-of-play click
  *     onHover: (country | null) => {},
  *     className: 'extra-class', borderless: false, maxZoom: 50,
+ *     blank: false,              // blank canvas: no sphere, graticule, territories or countries until a country gets a
+ *                                // state (then only that country shows). Draw lines with addPath().
  *   });
  *
  * States (one per country, CSS class "is-<state>" on path + dot):
@@ -22,6 +24,7 @@
  * Play area: map.setInPlay(ids|null) — others are dimmed and not clickable.
  * Camera: focusRegion(key), focusBBox([[lonW,latS],[lonE,latN]]), zoomToCountry(id), fitIds(ids), resetZoom(), zoomBy(f)
  * Overlay: addMarker([lon,lat], {cls, r, label}), addLine(a, b, {cls}), addLabel(id, text), pulse(id|[lon,lat]), clearOverlay()
+ * Lines: addPath(geometry, {cls}) draws any GeoJSON line (a border, a coastline) above the countries; clearPaths()
  * Feedback: flash(id, 'wrong'|'good', ms)
  * Always call map.destroy() when the view unmounts.
  */
@@ -102,7 +105,7 @@ export class WorldMap {
     this.opts = {
       rotate: 0, interactive: true, zoomable: true, controls: true, graticule: true, borderless: false,
       tooltip: null, tooltipAll: false, territoryTooltip: null, onClick: null, onTerritoryClick: null, onBackgroundClick: null, onHover: null,
-      className: '', maxZoom: 50, ...opts,
+      className: '', maxZoom: 50, blank: false, ...opts,
     };
     this.container = container;
     this.base = getBase(this.opts.rotate);
@@ -123,7 +126,7 @@ export class WorldMap {
   _build() {
     const o = this.opts;
     const { W, H, base } = this;
-    const cls = ['map-wrap', o.interactive ? 'is-interactive' : '', o.borderless ? 'is-borderless' : '', o.className].filter(Boolean).join(' ');
+    const cls = ['map-wrap', o.interactive ? 'is-interactive' : '', o.borderless ? 'is-borderless' : '', o.blank ? 'is-blank' : '', o.className].filter(Boolean).join(' ');
     this.root = h('div', { class: cls });
     const svg = d3.select(this.root).append('svg')
       .attr('class', 'worldmap')
@@ -157,6 +160,7 @@ export class WorldMap {
       d3.select(node).append('circle').attr('class', 'tiny-dot').attr('r', DOT_R);
       this.dots.set(x.id, node);
     }
+    this.lines = g.append('g').attr('class', 'map-lines');
     this.overlay = g.append('g').attr('class', 'map-overlay');
 
     this.tip = h('div.map-tip', { role: 'tooltip' });
@@ -183,6 +187,35 @@ export class WorldMap {
     this._rescale();
     this._bindEvents();
     this.container.append(this.root);
+    if (this._measure()) this._rescale();
+    if (typeof ResizeObserver === 'function') {
+      this._ro = new ResizeObserver(() => {
+        if (this._measure()) this._rescale();
+      });
+      this._ro.observe(this.root);
+    }
+  }
+
+  /**
+   * Measure the drawn map. The svg keeps the whole 1000-unit-wide map in view ("meet"), so on a tall phone screen
+   * there is extra room above and below it: `px` = screen pixels per map unit, and the zoom's extent becomes the
+   * whole visible area so zooming to a region fills the screen. False when the map isn't laid out yet.
+   */
+  _measure() {
+    const r = this.svg.node().getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const s = Math.min(r.width / this.W, r.height / this.H);
+    const vw = r.width / s;
+    const vh = r.height / s;
+    this.px = s;
+    this.view = { vw, vh };
+    this.zoom.extent([[(this.W - vw) / 2, (this.H - vh) / 2], [(this.W + vw) / 2, (this.H + vh) / 2]]);
+    return true;
+  }
+
+  /** Dots, markers and labels keep a readable on-screen size: undo the zoom, and on small maps the shrink too. */
+  _inv() {
+    return 1 / (this.k * Math.min(1, this.px || 1));
   }
 
   _bindEvents() {
@@ -242,14 +275,16 @@ export class WorldMap {
   }
 
   _rescale() {
-    const k = this.k;
+    const inv = this._inv();
     for (const node of this.dots.values()) {
-      node.setAttribute('transform', `translate(${node.__xy[0]},${node.__xy[1]}) scale(${1 / k})`);
-      node.classList.toggle('is-big', node.__area * k * k > 160);
+      node.setAttribute('transform', `translate(${node.__xy[0]},${node.__xy[1]}) scale(${inv})`);
+      node.classList.toggle('is-big', node.__area / (inv * inv) > 160);
     }
-    this.overlay.selectAll('.scaled').each(function () {
-      this.setAttribute('transform', `translate(${this.__xy[0]},${this.__xy[1]}) scale(${1 / k})`);
-    });
+    const keep = function () {
+      this.setAttribute('transform', `translate(${this.__xy[0]},${this.__xy[1]}) scale(${inv})`);
+    };
+    this.overlay.selectAll('.scaled').each(keep);
+    this.lines.selectAll('.scaled').each(keep);
   }
 
   /* ---------------------------------------------------------------- state */
@@ -270,6 +305,7 @@ export class WorldMap {
       this.states.set(id, state);
       this._toggle(id, 'is-' + state, true);
     } else this.states.delete(id);
+    this._toggle(id, 'has-state', !!state); // blank maps show only countries with a state
   }
 
   getState(id) {
@@ -327,12 +363,15 @@ export class WorldMap {
   }
 
   zoomToRect([[x0, y0], [x1, y1]], { duration = 750, maxScale = 40, pad = 0.9 } = {}) {
+    this._measure();
+    const { vw, vh } = this.view || { vw: this.W, vh: this.H };
     const dx = Math.max(1, x1 - x0);
     const dy = Math.max(1, y1 - y0);
-    const k = Math.max(1, Math.min(maxScale, pad / Math.max(dx / this.W, dy / this.H)));
+    const k = Math.max(1, Math.min(maxScale, pad / Math.max(dx / vw, dy / vh)));
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
-    const t = d3.zoomIdentity.translate(this.W / 2 - k * cx, this.H / 2 - k * cy).scale(k);
+    const ext = this.zoom.extent().call ? this.zoom.extent().call(this.svg.node()) : this.zoom.extent();
+    const t = this.zoom.constrain()(d3.zoomIdentity.translate(this.W / 2 - k * cx, this.H / 2 - k * cy).scale(k), ext, this.zoom.translateExtent());
     this._transition(duration).call(this.zoom.transform, t);
   }
 
@@ -408,7 +447,7 @@ export class WorldMap {
   _scaledGroup(xy, cls) {
     const g = this.overlay.append('g').attr('class', `scaled ${cls}`).node();
     g.__xy = xy;
-    g.setAttribute('transform', `translate(${xy[0]},${xy[1]}) scale(${1 / this.k})`);
+    g.setAttribute('transform', `translate(${xy[0]},${xy[1]}) scale(${this._inv()})`);
     return g;
   }
 
@@ -440,6 +479,28 @@ export class WorldMap {
       .node();
   }
 
+  /**
+   * Draw a GeoJSON geometry (a border or coastline from pairGeometry(), any LineString/MultiLineString) in the lines
+   * layer, above the countries. Points become a small dot that keeps its size when zooming. Returns the element.
+   */
+  addPath(geometry, { cls = '' } = {}) {
+    if (!geometry) return null;
+    if (geometry.type === 'Point') {
+      const xy = this.projection(geometry.coordinates);
+      if (!xy) return null;
+      const node = this.lines.append('g').attr('class', `scaled map-path-dot ${cls}`).node();
+      node.__xy = xy;
+      node.setAttribute('transform', `translate(${xy[0]},${xy[1]}) scale(${this._inv()})`);
+      d3.select(node).append('circle').attr('r', 3.2);
+      return node;
+    }
+    return this.lines.append('path').attr('class', `map-path ${cls}`).attr('d', this.path(geometry)).node();
+  }
+
+  clearPaths() {
+    this.lines.selectAll('*').remove();
+  }
+
   /** Expanding rings at a country (id) or point ([lon, lat]). Auto-removed. */
   pulse(target, { cls = '', duration = 2400 } = {}) {
     let xy;
@@ -462,6 +523,7 @@ export class WorldMap {
   }
 
   destroy() {
+    this._ro?.disconnect();
     for (const t of this._timers) clearTimeout(t);
     this._timers.clear();
     this.svg.interrupt();

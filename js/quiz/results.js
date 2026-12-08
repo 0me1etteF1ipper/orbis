@@ -71,7 +71,7 @@ export function showResults(root, payload, { quiz, onRetry, onPractice, onHome }
     const mapBox = h('div.results-map');
     reviewCard = h('section.card.review-card',
       h('div.card-kicker', icon('map', { size: 14 }), 'Review the map'),
-      h('p.small.muted', 'Hover any country to see its name. Red ones are the ones you missed.'),
+      h('p.small.muted', 'Tap or hover a country to see its name. Red ones are the ones you missed.'),
       mapBox,
       h('div.legend',
         h('span.legend-item', h('i.sw.sw-correct'), 'Found'),

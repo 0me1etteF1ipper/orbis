@@ -176,7 +176,7 @@
   border: 1px solid var(--border);
 }
 .mystery-stat-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -222,7 +222,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -257,7 +257,7 @@
   line-height: 1.3;
 }
 .mystery-hint-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -344,7 +344,7 @@
 .mystery-row-n {
   flex: none;
   width: 26px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -411,7 +411,7 @@
 
 @media (max-width: 960px) {
   .mystery {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .mystery-side {
@@ -466,4 +466,11 @@
   .mystery-reveal-fact {
     display: none;
   }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.mystery-hint-body,
+.mystery-stat {
+  grid-auto-columns: minmax(0, 1fr);
 }

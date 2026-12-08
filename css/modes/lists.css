@@ -216,7 +216,7 @@
 
 @media (max-width: 960px) {
   .lists {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .lists-side {
@@ -224,7 +224,7 @@
   }
   .lists-slots {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
   }
 }
 @media (max-width: 600px) {

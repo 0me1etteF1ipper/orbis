@@ -46,11 +46,15 @@
 .hud-name {
   font: 700 16px var(--font-display);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hud-sub {
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hud-status {
   font-size: 12px;
@@ -252,9 +256,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+.answer-bar > .btn {
+  flex: none;
 }
 .answer-field {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -295,7 +304,8 @@
 .answer-feedback {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 2px 6px;
   min-height: 26px;
   margin: 8px 4px;
   font-size: 14px;
@@ -539,7 +549,7 @@
 }
 .results-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 18px;
 }
 .xp-total {
@@ -685,9 +695,248 @@
     gap: 18px;
   }
   .choices {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .results-map {
     height: 300px;
   }
+}
+
+/* --------------------------------------------------------------- phones */
+
+@media (max-width: 720px) {
+  .quiz-hud {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .hud {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    padding: 6px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
+  }
+  .hud-quit {
+    margin-left: -4px;
+  }
+  .hud-title {
+    flex: 1 1 0;
+    gap: 10px;
+  }
+  .hud .hud-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .hud-name {
+    font-size: 16px;
+  }
+  .hud-status {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hud-actions {
+    margin-left: 0;
+    flex: none;
+    gap: 2px;
+  }
+  .hud-giveup .icon {
+    display: none;
+  }
+  .hud-giveup {
+    padding: 0 10px;
+  }
+  .hud-stats {
+    order: 3;
+    width: 100%;
+    gap: 6px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    justify-content: stretch;
+  }
+  .hud-stat {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 11px;
+    font-size: 14px;
+    justify-content: center;
+  }
+  .hud-stats > .hud-score {
+    grid-column: auto;
+    min-width: 0;
+  }
+  .hud-timer {
+    min-width: 0;
+  }
+  .hud-score {
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 12px;
+  }
+  .hud-combo {
+    padding: 0 10px;
+  }
+
+  .quiz-stage {
+    padding: 10px max(10px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .quiz-pause {
+    padding: 14px;
+  }
+  .quiz-pause-card {
+    width: 100%;
+    padding: 24px 18px;
+  }
+  .quiz-pause-card .row {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .answer-field {
+    height: 52px;
+    padding: 0 14px;
+    border-radius: 14px;
+  }
+  .answer-input {
+    font-size: 17px;
+  }
+  .answer-feedback {
+    margin: 6px 2px;
+    font-size: 14px;
+  }
+  .suggest {
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+  .suggest-item {
+    min-height: 44px;
+  }
+
+  .choices {
+    gap: 8px;
+  }
+  .choice {
+    min-height: 56px;
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+  .choice:hover:not([disabled]) {
+    transform: none;
+    border-color: var(--border-2);
+  }
+  .choice:active:not([disabled]) {
+    transform: scale(0.98);
+    border-color: var(--accent);
+  }
+
+  .prompt-card {
+    padding: 18px 14px;
+    gap: 10px;
+  }
+  .reveal-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  /* results */
+  .results {
+    gap: 14px;
+  }
+  .results-hero {
+    padding: 18px 16px;
+  }
+  .results-main {
+    align-items: center;
+    text-align: center;
+    margin: 16px 0 18px;
+  }
+  .score-ring {
+    width: 136px;
+    height: 136px;
+  }
+  .score-ring-label {
+    font-size: 32px;
+  }
+  .results-headline {
+    font-size: 23px;
+  }
+  .score-big {
+    font-size: 40px;
+  }
+  .results-actions .btn {
+    flex: 1 1 140px;
+    padding: 0 12px;
+  }
+  .results-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .results-map {
+    height: 260px;
+  }
+  .missed-chip {
+    min-height: 44px;
+  }
+}
+
+/* No keyboard on touch screens: the 1-4 key hints are just noise. */
+@media (hover: none) and (max-width: 720px) {
+  .choice-key {
+    display: none;
+  }
+}
+
+@media (max-width: 399px) {
+  .hud .hud-icon {
+    display: none;
+  }
+}
+
+/* Landscape phones: a one-row HUD so the game keeps the height. */
+@media (max-width: 960px) and (max-height: 520px) {
+  .hud {
+    flex-wrap: nowrap;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .hud-stats {
+    order: 0;
+    width: auto;
+    margin-left: auto;
+    display: flex;
+  }
+  .hud-title {
+    flex: 1 1 0;
+  }
+  .hud-sub,
+  .hud-status {
+    display: none;
+  }
+  .hud-stat {
+    height: 36px;
+  }
+  .hud-score {
+    min-width: 96px;
+  }
+  .hud-actions {
+    margin-left: 0;
+  }
+  .hud-giveup .icon {
+    display: none;
+  }
+  .quiz-stage {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.level-meta,
+.results {
+  grid-auto-columns: minmax(0, 1fr);
 }

@@ -98,7 +98,7 @@
   fill: color-mix(in srgb, var(--m-active) 70%, var(--m-correct));
 }
 .nb-map .map-label .label-text {
-  font-size: 11px;
+  font-size: 12px;
 }
 .nb-map .nb-label-missed .label-text {
   fill: var(--bad);
@@ -258,7 +258,7 @@
 
 .nb-slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -304,7 +304,7 @@
   height: 18px;
   border-radius: 50%;
   background: var(--surface-3);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 @keyframes nb-slot-in {
@@ -390,7 +390,7 @@
 
 @media (max-width: 960px) {
   .nb {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 12px;
   }
@@ -424,7 +424,7 @@
     height: 27px;
   }
   .nb-kicker {
-    font-size: 11px;
+    font-size: 12px;
   }
   .nb-question {
     font-size: 17px;
@@ -445,7 +445,7 @@
     grid-row: auto;
   }
   .nb-slots {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
   }
   .nb-reveal {
     bottom: 8px;
@@ -471,4 +471,10 @@
 
 .quiz-stage.is-paused .nb-reveal-timer {
   animation-play-state: paused;
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.nb-reveal-body {
+  grid-auto-columns: minmax(0, 1fr);
 }

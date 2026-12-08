@@ -74,9 +74,9 @@ export const QUIZZES = [
   },
   {
     id: 'chain', engine: 'chain', title: 'Grow the Map', short: 'Grow',
-    tagline: 'Start from one country and build the whole map, naming only countries that border what you have.',
+    tagline: 'Build the map from nothing: name two neighbours to draw their border, or a country and its ocean for the coast.',
     icon: 'layers', hue: 'teal', skill: null, modes: ['type'], regions: true, lengths: null,
-    timer: { default: false, seconds: (n, region) => (region === 'world' ? 900 : Math.max(120, n * 8)) },
+    timer: { default: false, seconds: (n, region) => (region === 'world' ? 2400 : Math.max(180, n * 16)) },
     tags: ['Typing', 'Borders'],
   },
 ];

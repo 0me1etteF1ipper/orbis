@@ -123,7 +123,7 @@
   border-radius: 999px;
   background: var(--surface-3);
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 .social-badge.is-hot {
@@ -257,7 +257,7 @@
 }
 .social-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 16px;
 }
 .social-grid > .social-empty {
@@ -447,7 +447,7 @@
 
 .social-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 14px;
 }
 .social-group-card {
@@ -834,7 +834,7 @@
 }
 .social-msg .uq-time {
   padding: 0 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .social-thread-note {
   margin: 0;
@@ -920,12 +920,12 @@
 .social-stat-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   gap: 8px;
 }
 .social-stat {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   align-items: center;
   padding: 12px;
@@ -1004,7 +1004,7 @@
     gap: 3px;
     height: 54px;
     padding: 0 2px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .social-tab .social-badge {
     position: absolute;
@@ -1013,7 +1013,7 @@
     min-width: 17px;
     height: 17px;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .social-mode {
     font-size: 12px;
@@ -1039,4 +1039,40 @@
     height: 38px;
     font-size: 19px;
   }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .social-classic {
+    min-height: 44px;
+  }
+  .social-search-input {
+    font-size: 16px;
+  }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.social-blocked,
+.social-classics,
+.social-conv-body,
+.social-feed,
+.social-field,
+.social-form,
+.social-gquiz-body,
+.social-gquizzes,
+.social-group-body,
+.social-group-main,
+.social-group-side,
+.social-group-side .card,
+.social-head,
+.social-members,
+.social-msg,
+.social-msgform,
+.social-panel,
+.social-post,
+.social-postform,
+.social-profile-form,
+.social-profile-main,
+.social-profile-side {
+  grid-auto-columns: minmax(0, 1fr);
 }

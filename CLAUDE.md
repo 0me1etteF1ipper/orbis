@@ -3,7 +3,9 @@
 A JetPunk-style geography quiz app, rebuilt to be more interactive, more gamified, and designed for **learning**
 (spaced repetition, instant feedback, review maps, an Atlas study mode). Vanilla JS ES modules, **no build step,
 no Node**, no frameworks. d3 v7.9.0 + topojson-client v3.1.0 are vendored in `vendor/` and loaded as globals by `index.html`
-(so the site and the desktop app work offline; only the Google Fonts need the internet).
+(no CDN). Orbis ships as the website on GitHub Pages and as an **installable app (PWA)**: Chrome on Android
+installs it to the home screen, Chrome/Edge on computers install it as a desktop app, and a service worker makes it
+work offline. There is no iOS app and no desktop download (both decided by the user).
 
 ## Run & verify
 
@@ -24,29 +26,28 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
   buttons) and asserting on the DOM.
 - Data rebuild (only the data-curator agent): `python3 -I tools/build_data.py --build <raw_dir> .`.
   `--fetch <new_empty_dir>` downloads the raw sources.
-- Desktop app: `python3 -I tools/bundle.py` → `dist/Orbis/` + `dist/Orbis.zip` (`Start Orbis.cmd` for Windows,
-  `start-orbis.sh` for Linux/macOS, `app/index.html` works by double-click; no server). `start-orbis.sh` is POSIX
-  `sh` (Ubuntu runs it with dash): it opens a Chromium-type browser in app mode (native, Snap or Flatpak; Snaps
-  can only read the home folder), else `xdg-open`; `--install`/`--uninstall` manage an app-menu entry
-  (`~/.local/share/applications/orbis.desktop`), `ORBIS_DRY_RUN=1` prints the command. GitHub Actions
-  (`.github/workflows/release.yml`) rebuilds it on every push to `main`, smoke-tests it on Ubuntu (unzip, dash,
-  launcher, menu entry, headless Chrome from `file://`) and publishes it as the "latest" release with
-  `.github/RELEASE_NOTES.md` (the install instructions).
-  Test it with `tools/shot.py --allow-dir <dir> --nav file://<dir>/Orbis/app/index.html`. The bundler understands
-  `import {a, b as c} from`, `import * as x from`, default imports, `export function|const|let|class`,
-  `export default`, `export { a, b as c }` and dynamic `import()`. Don't use `export * from` or destructuring exports.
+- Installable app / offline: `manifest.webmanifest` (name, icons in `assets/icons/`, shortcuts), `sw.js` (network
+  first for Orbis's own files so new pushes show up online; everything it serves is cached for offline; Google Fonts
+  cache first) and `js/core/install.js` (registers the worker; after boot it re-fetches everything the page loaded
+  plus every screen and quiz mode, and caches data + flags once; `canInstall()`, `promptInstall()`,
+  `isInstalled()` for the Install button on home and in Settings). New screens/modes are picked up automatically
+  via `VIEWS` in js/main.js and the registry. Check installability with
+  `tools/shot.py --nav http://localhost:8000/ --wait 2000 --cdp Page.getInstallabilityErrors`.
+- Grow the Map data: `python3 -I tools/build_pairs.py --report` rebuilds `data/pairs.json` (every nameable border
+  pair and coastline-by-ocean) from `data/world.topo.json` + `data/countries.json`; re-run it after a data rebuild.
 
 ## Git & collaboration
 
 - Repo: `github.com/0me1etteF1ipper/orbis`. Two humans push directly to `main`, and every push auto-deploys to
   GitHub Pages (https://0me1ettef1ipper.github.io/orbis/). See CONTRIBUTING.md.
 - Agents never push, force-push or rewrite history unless the user asks. Before committing, `git pull --rebase`.
-  Keep commits small and descriptive. `dist/` is build output and is never committed.
+  Keep commits small and descriptive.
 
 ## Layout & file ownership
 
 ```
 index.html               all <link>/<script> tags (pre-wired for every feature, so do not add more)
+manifest.webmanifest     installable app (PWA) manifest; sw.js service worker (offline)  [core]
 css/base.css             design tokens (dark + light), reset, top bar           [core]
 css/components.css       buttons, cards, chips, segmented, modal, toast, hues   [core]
 css/map.css              WorldMap styles + country state classes                [core]
@@ -55,7 +56,7 @@ css/home.css             home dashboard                                         
 css/modes/<engine>.css   one file per quiz engine                                [feature owner]
 css/views/<view>.css     atlas.css, progress.css                                 [feature owner]
 js/main.js               boot + routes + global celebrations                     [core]
-js/core/                 dom, icons, data, match, store, achievements, fx, sound, rng, router [core]
+js/core/                 dom, icons, data, match, store, achievements, fx, sound, rng, router, install [core]
 js/map/worldmap.js       WorldMap component                                      [core]
 js/quiz/                 registry (quiz catalogue), session (HUD/scoring), results, answer-input
                          (shared typing rules) [core]; lists-catalog (community lists) [feature owner]
@@ -66,10 +67,9 @@ js/community/backend.js  async community data layer (LocalBackend on localStorag
 docs/COMMUNITY.md        how to put the community online (Supabase schema + RLS)
 docs/screenshots/        README images (WebP) + social-card.jpg (link previews; og:image in index.html)
 vendor/                  d3 + topojson-client (offline)
-.github/workflows/       release.yml: builds dist/Orbis.zip on every push to main
-data/                    countries.json, world.topo.json (generated, do not hand-edit) [data-curator]
-assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT)
-tools/                   build_data.py [data-curator], serve.py, shot.py
+data/                    countries.json, world.topo.json, pairs.json (generated, do not hand-edit) [data-curator]
+assets/flags/<iso2>.svg  197 flag SVGs (flag-icons, MIT); assets/icons/ app icons (any + maskable, 192/512)
+tools/                   build_data.py [data-curator], build_pairs.py, serve.py, shot.py
 ```
 
 **Parallel-work rule:** only edit files you own for the task. If you need a change in a `[core]` file, do NOT
@@ -132,7 +132,9 @@ Small helpers belong inside your own module.
 ## WorldMap (`js/map/worldmap.js`)
 
 `new WorldMap(container, { ...mapOptionsForRegion(region), interactive, zoomable, controls, tooltip(c), tooltipAll,
-territoryTooltip(f), onClick(c, e), onTerritoryClick(f, e), onBackgroundClick([lon,lat], e), onHover(c|null), borderless })`
+territoryTooltip(f), onClick(c, e), onTerritoryClick(f, e), onBackgroundClick([lon,lat], e), onHover(c|null), borderless,
+blank })` — `blank: true` hides the whole base map: countries appear only once they get a state, and lines come from
+`addPath(geometry, {cls})` (any GeoJSON line, e.g. `pairGeometry(pair)`; Points become a fixed-size dot), `clearPaths()`.
 
 - States (one per country; CSS `is-<state>`): `correct found neighbor missed target active selected hint dim`.
   `setState(id, s|null)`, `setStates({id: s})`, `getState(id)`, `clearStates()`. Heat/mastery colours:
@@ -255,8 +257,11 @@ Use `history.replaceState(null, '', '#/atlas/FRA')` to update the URL without re
 
 **Also built (see each file's header comment for details):**
 - **neighbors** (`#/play/neighbors?ids=DEU` or `?region=…&n=5`): name every country bordering the highlighted one.
-- **chain** "Grow the Map": start from one country, name only countries that border your map; landmasses unlock
-  in turn until the whole region/world is built.
+- **chain** "Grow the Map" (blank map): every answer is a PAIR, two neighbours ("France Germany") or a country and
+  a water ("Spain Atlantic"; seas such as "Mediterranean" count as their ocean); it draws that border or coastline.
+  After the first pair, each pair must touch the map (oceans are how you cross the sea); a country fills in when all
+  its pairs are named. Data: `loadPairs()` → `{ waters, waterById, waterMatcher, pairs, byKey }` and
+  `pairGeometry(pair)` in js/core/data.js, from data/pairs.json (tools/build_pairs.py).
 - **lists** + `js/quiz/lists-catalog.js` + `#/community`: 50+ community-style lists (landlocked, islands, letters,
   rankings, languages, euro, EU/NATO/G7/G20/ASEAN) and the "first two letters" speed game (`#/play/list?list=<key>`).
 - **create / userquiz / social** (`#/create`, `#/quiz/:id`, `#/quiz/s.<base64url>` share links, `#/quiz/builtin:<id>`,

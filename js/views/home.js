@@ -12,6 +12,7 @@ import { modal } from '../core/fx.js';
 import { WorldMap } from '../map/worldmap.js';
 import { segmented } from './settings.js';
 import { todayKey } from '../core/rng.js';
+import { canInstall, promptInstall, onInstallChange } from '../core/install.js';
 
 const greeting = () => {
   const hr = new Date().getHours();
@@ -124,8 +125,45 @@ export function mountHome(root) {
   renderChips();
   renderGrid();
 
+  // ---------- install the app (offered by Chrome on Android, Chrome/Edge on computers)
+  const installSlot = h('div.install-slot');
+  const DISMISS = 'orbis.installDismissed';
+  const dismissed = () => {
+    try {
+      return localStorage.getItem(DISMISS) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const renderInstall = () => {
+    installSlot.replaceChildren(...(canInstall() && !dismissed() ? [h('section.install-banner', { 'aria-label': 'Install the Orbis app' },
+      h('img.install-icon', { src: 'assets/icons/icon-192.png', alt: '' }),
+      h('div.install-text', h('b', 'Get the Orbis app'), h('span', 'Its own icon, full screen, and it works offline.')),
+      h('div.install-actions',
+        h('button.btn.btn-primary.btn-sm', {
+          type: 'button',
+          onclick: async () => {
+            if ((await promptInstall()) === 'accepted') toast({ msg: 'Orbis is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
+          },
+        }, icon('plus', { size: 15 }), 'Install'),
+        h('button.btn.btn-ghost.btn-sm', {
+          type: 'button',
+          onclick: () => {
+            try {
+              localStorage.setItem(DISMISS, '1');
+            } catch {
+              /* private mode: just hide it for now */
+            }
+            installSlot.replaceChildren();
+          },
+        }, 'Not now')))] : []));
+  };
+  renderInstall();
+  const offInstall = onInstallChange(renderInstall);
+
   root.replaceChildren(h('div.page.home',
     hero,
+    installSlot,
     h('div.feature-row', dailyCard, reviewCard, atlasCard, communityCard),
     h('section.quiz-section',
       h('div.section-head', h('div', h('h2', 'Quiz modes'), h('p.muted.small', 'Pick a region, then a challenge. Your best score for each region is saved.')), chips),
@@ -163,6 +201,7 @@ export function mountHome(root) {
   return {
     destroy() {
       clearInterval(spotlightTimer);
+      offInstall();
       map && map.destroy();
     },
   };

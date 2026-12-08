@@ -371,7 +371,7 @@
   gap: 6px;
 }
 .prompt-reveal-key {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .prompt-minimap {
@@ -539,4 +539,88 @@
   .prompt-minimap {
     height: 160px;
   }
+}
+
+/* --------------------------------------------------------------- phones */
+
+@media (max-width: 720px) {
+  /* Question up top, answers within thumb reach at the bottom. */
+  .prompt:not(.is-map) .prompt-inner {
+    margin: 0 auto;
+    min-height: 100%;
+    gap: 12px;
+    padding: 2px 0 6px;
+  }
+  .prompt:not(.is-map) .prompt-card-slot {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .prompt-choices .choice {
+    min-height: 56px;
+  }
+  .prompt-flag {
+    max-width: min(250px, 100%);
+  }
+  .prompt-answer-bar .btn {
+    height: 48px;
+  }
+  .prompt.is-map {
+    gap: 10px;
+  }
+  /* The map takes whatever height the question and the answer box leave over. */
+  .prompt.is-map .prompt-map {
+    flex: 1 0 auto;
+    height: auto;
+    min-height: clamp(200px, 32dvh, 320px);
+  }
+  .prompt.is-map .prompt-panel {
+    flex: none;
+  }
+  .prompt.is-map .prompt-inner {
+    margin: 0;
+  }
+  .prompt.is-map .prompt-answer-bar .btn {
+    height: 48px;
+  }
+  .prompt-reveal {
+    padding: 12px;
+    gap: 10px 12px;
+  }
+}
+
+/* Landscape phones: question on the left, answers on the right. */
+@media (max-height: 520px) and (min-width: 600px) and (max-width: 960px) {
+  .prompt:not(.is-map) .prompt-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    max-width: none;
+    gap: 10px 14px;
+  }
+  .prompt:not(.is-map) .prompt-card-slot {
+    flex: none;
+  }
+  .prompt:not(.is-map) .prompt-reveal-slot {
+    grid-column: 1 / -1;
+  }
+  .prompt-flag {
+    max-width: 150px;
+  }
+  .prompt-shape {
+    max-width: 180px;
+  }
+  .prompt-card {
+    padding: 12px;
+  }
+  .prompt-choices .choice {
+    min-height: 48px;
+  }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.prompt-reveal-body {
+  grid-auto-columns: minmax(0, 1fr);
 }

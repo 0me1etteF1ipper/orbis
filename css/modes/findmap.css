@@ -208,22 +208,31 @@
 }
 
 @media (max-width: 720px) {
+  /* One compact row: flag + name, attempt pips, Skip. */
   .findmap-bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 8px 8px 8px 12px;
   }
   .findmap-prompt {
-    flex-basis: 100%;
-    gap: 12px;
+    gap: 10px;
   }
   .findmap-flag {
     width: 36px;
     height: 27px;
   }
+  .findmap-name {
+    font-size: 21px;
+  }
   .findmap-side {
-    width: 100%;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .findmap-action {
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
   }
   .findmap-feedback {
     min-height: 52px;

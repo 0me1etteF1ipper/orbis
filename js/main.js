@@ -12,12 +12,24 @@ import { mountShell } from './views/shell.js';
 import { mountHome } from './views/home.js';
 import { mountPlay } from './views/play.js';
 import { applyTheme, applyMotion } from './views/settings.js';
+import { QUIZZES, SPECIAL_QUIZZES, loadEngine } from './quiz/registry.js';
+import { initApp } from './core/install.js';
 
 applyTheme();
 applyMotion();
 
-const lazy = (path) => async (root, params, query) => {
-  const mod = await import(path);
+/** Screens loaded on demand (also fetched in the background so the installed app works offline). */
+const VIEWS = {
+  atlas: () => import('./views/atlas.js'),
+  progress: () => import('./views/progress.js'),
+  community: () => import('./views/community.js'),
+  create: () => import('./views/create.js'),
+  userquiz: () => import('./views/userquiz.js'),
+  social: () => import('./views/social.js'),
+};
+
+const lazy = (load) => async (root, params, query) => {
+  const mod = await load();
   return mod.mount(root, params, query);
 };
 
@@ -25,18 +37,17 @@ function fatal(view, title, detail) {
   view.replaceChildren(h('div.page', h('div.empty-state',
     icon('info', { size: 36 }),
     h('h2', title),
-    h('p.muted', detail),
-    h('pre.code', 'cd "Geography game"\npython3 -m http.server 8000\n# then open http://localhost:8000'))));
+    h('p.muted', detail))));
 }
 
 async function boot() {
   const view = document.getElementById('view');
-  if (location.protocol === 'file:' && !window.__ORBIS_DATA__) {
-    fatal(view, 'Start Orbis from a local server', 'Browsers block loading the map data from a file:// page. Run a tiny local server instead:');
+  if (location.protocol === 'file:') {
+    fatal(view, 'Open Orbis from its website', 'Orbis runs from https://0me1ettef1ipper.github.io/orbis/ (or a local server: python3 tools/serve.py).');
     return;
   }
   if (!window.d3 || !window.topojson) {
-    fatal(view, 'Map libraries did not load', 'The files in the vendor/ folder (d3 and topojson) are missing. Re-download Orbis and try again.');
+    fatal(view, 'Map libraries did not load', 'The files in the vendor/ folder (d3 and topojson) are missing. Reload the page to try again.');
     return;
   }
   try {
@@ -50,16 +61,16 @@ async function boot() {
   mountShell(document.getElementById('topbar'));
   route('/', mountHome);
   route('/play/:id', mountPlay);
-  route('/atlas', lazy('./views/atlas.js'));
-  route('/atlas/:id', lazy('./views/atlas.js'));
-  route('/progress', lazy('./views/progress.js'));
-  route('/community', lazy('./views/community.js'));
-  route('/create', lazy('./views/create.js'));
-  route('/create/:id', lazy('./views/create.js'));
-  route('/quiz/:id', lazy('./views/userquiz.js'));
-  route('/social', lazy('./views/social.js'));
-  route('/social/:tab', lazy('./views/social.js'));
-  route('/social/:tab/:id', lazy('./views/social.js'));
+  route('/atlas', lazy(VIEWS.atlas));
+  route('/atlas/:id', lazy(VIEWS.atlas));
+  route('/progress', lazy(VIEWS.progress));
+  route('/community', lazy(VIEWS.community));
+  route('/create', lazy(VIEWS.create));
+  route('/create/:id', lazy(VIEWS.create));
+  route('/quiz/:id', lazy(VIEWS.userquiz));
+  route('/social', lazy(VIEWS.social));
+  route('/social/:tab', lazy(VIEWS.social));
+  route('/social/:tab/:id', lazy(VIEWS.social));
 
   store.on('achievement', (a) => {
     toast({ title: 'Achievement unlocked', msg: `${a.title}: ${a.desc}`, icon: a.icon, kind: 'gold', timeout: 4800 });
@@ -67,6 +78,10 @@ async function boot() {
   });
 
   startRouter(view);
+
+  // Installable app + offline: register the service worker, then fetch every screen and quiz mode once.
+  const engines = [...new Set([...QUIZZES, ...SPECIAL_QUIZZES].map((q) => q.engine))];
+  initApp({ warm: () => [...Object.values(VIEWS).map((load) => load()), ...engines.map((e) => loadEngine(e))] });
 }
 
 boot();

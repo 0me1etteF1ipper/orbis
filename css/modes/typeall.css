@@ -81,10 +81,40 @@
 
 @media (max-width: 960px) {
   .typeall {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .typeall-side {
     max-height: 220px;
+  }
+}
+
+/* Phones and small tablets: answer bar first, then the map, then the found list below (the stage scrolls). */
+@media (max-width: 960px) {
+  .quiz-stage > .typeall {
+    height: auto;
+    min-height: 100%;
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 12px;
+  }
+  .typeall-map {
+    flex: none;
+    height: clamp(240px, 46dvh, 560px);
+    min-height: 0;
+  }
+  .typeall-side {
+    max-height: none;
+    overflow: visible;
+    padding: 14px 12px;
+  }
+}
+@media (max-width: 720px) {
+  .answer-bar .btn-sm {
+    padding: 0 12px;
+  }
+  .found-chip {
+    padding: 5px 10px 5px 6px;
+    font-size: 13px;
   }
 }

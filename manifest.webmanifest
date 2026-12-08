@@ -1,0 +1,97 @@
+{
+  "id": "./",
+  "name": "Orbis: Geography Trainer",
+  "short_name": "Orbis",
+  "description": "Learn the world, one country at a time: map, flag, capital and border quizzes with spaced repetition and an atlas. Works offline.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080d1b",
+  "theme_color": "#080d1b",
+  "categories": [
+    "education",
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daily Challenge",
+      "short_name": "Daily",
+      "url": "./#/play/daily"
+    },
+    {
+      "name": "Grow the Map",
+      "short_name": "Grow",
+      "url": "./#/play/chain?region=world"
+    },
+    {
+      "name": "Atlas",
+      "short_name": "Atlas",
+      "url": "./#/atlas"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "docs/screenshots/app-home.webp",
+      "sizes": "412x915",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Home: the daily challenge, smart review and the atlas"
+    },
+    {
+      "src": "docs/screenshots/app-grow.webp",
+      "sizes": "412x915",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Grow the Map: build Europe from its borders and coasts"
+    },
+    {
+      "src": "docs/screenshots/app-flags.webp",
+      "sizes": "412x915",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Flags: every answer comes with a fact to remember"
+    },
+    {
+      "src": "docs/screenshots/app-atlas.webp",
+      "sizes": "412x915",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "The atlas: capitals, neighbours and facts for 197 countries"
+    },
+    {
+      "src": "docs/screenshots/app-desktop.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Orbis on a computer"
+    }
+  ]
+}

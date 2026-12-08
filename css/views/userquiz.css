@@ -22,7 +22,7 @@
 .uq-avatar-xs {
   width: 20px;
   height: 20px;
-  font-size: 11px;
+  font-size: 12px;
   box-shadow: none;
 }
 .uq-avatar-sm {
@@ -54,12 +54,12 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .uq-counter {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -604,7 +604,7 @@
 }
 .uq-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
   gap: 10px;
   margin: 0;
 }
@@ -617,7 +617,7 @@
 .uq-stats dt {
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -774,4 +774,32 @@
   .uq-card-foot {
     align-items: stretch;
   }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .uq-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .uq-star {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.uq-comments,
+.uq-composer-main,
+.uq-hero,
+.uq-main,
+.uq-mapcard,
+.uq-replies,
+.uq-report,
+.uq-report-reasons,
+.uq-share,
+.uq-side,
+.uq-thread {
+  grid-auto-columns: minmax(0, 1fr);
 }

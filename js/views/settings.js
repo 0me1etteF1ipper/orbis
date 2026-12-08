@@ -4,6 +4,7 @@ import { icon } from '../core/icons.js';
 import * as store from '../core/store.js';
 import { modal, confirmDialog, toast } from '../core/fx.js';
 import { sfx } from '../core/sound.js';
+import { canInstall, isInstalled, promptInstall } from '../core/install.js';
 
 export function applyTheme(theme = store.setting('theme')) {
   document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
@@ -29,6 +30,22 @@ function segmented(options, value, onChange) {
 
 export { segmented };
 
+/** "Install the app": a button when the browser offers it, otherwise how to do it from the browser menu. */
+function installRow(row) {
+  if (isInstalled()) return row('The Orbis app', "You're using the installed app. It works offline.", h('span.chip', icon('check', { size: 14 }), 'Installed'));
+  const hint = 'Android: Chrome menu ⋮ → Install app. Computer: the install icon in Chrome or Edge\'s address bar.';
+  if (!canInstall()) return row('Install the app', hint, null);
+  const btn = h('button.btn.btn-primary.btn-sm', {
+    type: 'button',
+    onclick: async () => {
+      const r = await promptInstall();
+      if (r === 'accepted') toast({ msg: 'Orbis is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
+      btn.disabled = true;
+    },
+  }, icon('plus', { size: 15 }), 'Install');
+  return row('Install the app', 'Its own icon, full screen, and it works offline.', btn);
+}
+
 export function openSettings() {
   const row = (label, hint, control) => h('div.setting-row', h('div', h('div.setting-label', label), hint ? h('div.small.muted', hint) : null), control);
   const body = h('div.settings',
@@ -45,6 +62,7 @@ export function openSettings() {
       applyMotion(v);
     })),
     row('Default answers', 'Used when a quiz offers both', segmented([{ value: 'choice', label: 'Multiple choice' }, { value: 'type', label: 'Typing' }], store.setting('answerMode'), (v) => store.setSetting('answerMode', v))),
+    installRow(row),
     h('div.setting-row.danger-zone',
       h('div', h('div.setting-label', 'Reset progress'), h('div.small.muted', 'Clears streaks, personal bests, review history and achievements on this device.')),
       h('button.btn.btn-danger.btn-sm', {
@@ -57,6 +75,6 @@ export function openSettings() {
           }
         },
       }, icon('refresh', { size: 15 }), 'Reset')),
-    h('p.small.muted.settings-foot', 'Data: Natural Earth, mledoze/countries, World Bank, flag-icons. Progress is stored only in this browser.'));
+    h('p.small.muted.settings-foot', 'Data: Natural Earth, mledoze/countries, World Bank, flag-icons. Progress is stored only on this device.'));
   modal({ title: 'Settings', body, actions: [{ label: 'Done', kind: 'primary', autofocus: true }] });
 }

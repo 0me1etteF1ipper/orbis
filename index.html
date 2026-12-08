@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Orbis · Geography Trainer</title>
   <meta name="description" content="Learn world geography with gamified map, flag, capital and border quizzes.">
   <meta name="theme-color" content="#080d1b">
@@ -17,9 +17,12 @@
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <!-- Installable app (Android, Chrome/Edge on computers): manifest + service worker (sw.js, js/core/install.js) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" crossorigin>
 
   <!-- Core design system (owned by the core / ui-designer) -->
   <link rel="stylesheet" href="css/base.css">
@@ -42,6 +45,7 @@
   <link rel="stylesheet" href="css/views/create.css">
   <link rel="stylesheet" href="css/views/userquiz.css">
   <link rel="stylesheet" href="css/views/social.css">
+  <link rel="stylesheet" href="css/views/install.css">
 
   <!-- Libraries (globals: d3, topojson), vendored so Orbis also works offline: d3 v7.9.0 + topojson-client v3.1.0 (ISC) -->
   <script src="vendor/d3.min.js"></script>

@@ -296,7 +296,7 @@
 }
 .create-preset-n {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .create-preset.is-on {
@@ -517,7 +517,7 @@
   }
   .create-summary {
     position: sticky;
-    bottom: 10px;
+    bottom: calc(var(--chrome-b) + 10px);
     z-index: 5;
     box-shadow: var(--shadow-2);
   }
@@ -550,4 +550,70 @@
   .create-actions .btn {
     padding: 0 10px;
   }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .create-preset {
+    height: 44px;
+  }
+}
+
+/* Phones: the sticky summary is one slim strip (count + status, then three buttons) so the form stays visible. */
+@media (max-width: 720px) {
+  .create-summary {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'count'
+      'actions'
+      'meta';
+    gap: 6px;
+    padding: 10px 12px 10px;
+  }
+  .create-summary-top,
+  .create-summary-tags,
+  .create-problems {
+    display: none;
+  }
+  .create-count {
+    grid-area: count;
+  }
+  .create-actions {
+    grid-area: actions;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .create-actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .create-actions-2 {
+    grid-area: meta;
+    gap: 2px 4px;
+  }
+  .create-actions-2 .create-status {
+    flex: 1 0 100%;
+  }
+  .create-actions-2 .btn {
+    flex: 1 1 0;
+  }
+  .create-actions-2:not(:has(a, button:not([hidden]))) {
+    display: none;
+  }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.create-field,
+.create-form,
+.create-mapcard,
+.create-picked,
+.create-problems,
+.create-section,
+.create-side,
+.create-summary,
+.create-type-text {
+  grid-auto-columns: minmax(0, 1fr);
 }

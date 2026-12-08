@@ -4,6 +4,7 @@
 
 .home {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -208,14 +209,14 @@
   color: var(--text);
 }
 .chip-count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
 
 .quiz-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(262px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(262px, 100%), 1fr));
   gap: 16px;
 }
 .quiz-card {
@@ -291,10 +292,10 @@
 }
 @media (max-width: 1000px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .feature-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .hero-map {
     height: 280px;
@@ -318,7 +319,7 @@
     font-size: 16px;
   }
   .stat-label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .hero-map {
     height: 220px;
@@ -351,4 +352,111 @@
 }
 .qc-play.is-muted {
   color: var(--muted);
+}
+
+/* Phones: thumb-sized region chips */
+@media (max-width: 720px), (pointer: coarse) {
+  .region-chip {
+    height: 44px;
+  }
+}
+
+/* Phones: compact quiz rows (icon left, text right) so ten modes do not mean ten screens of scrolling */
+@media (max-width: 720px) {
+  .feature-row {
+    gap: 12px;
+  }
+  .feature-card {
+    padding: 16px;
+  }
+  .feature-top {
+    margin-bottom: 4px;
+  }
+  .feature-foot {
+    margin-top: 8px;
+  }
+  .hero-map {
+    height: 250px;
+  }
+  .section-head {
+    gap: 10px;
+    margin: 4px 0 12px;
+  }
+  .section-head h2 {
+    font-size: 21px;
+  }
+  .quiz-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .quiz-card {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas:
+      'icon title'
+      'icon tagline'
+      'icon foot';
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: start;
+    padding: 14px;
+    border-radius: var(--radius);
+  }
+  .quiz-card:hover,
+  .quiz-card:focus-visible {
+    transform: none;
+  }
+  .quiz-card > .qc-top {
+    grid-area: icon;
+    display: block;
+  }
+  .quiz-card .qc-top .badge {
+    display: none;
+  }
+  .quiz-card .qc-icon {
+    width: 48px;
+    height: 48px;
+  }
+  .qc-title {
+    grid-area: title;
+    margin: 0;
+    font-size: 17px;
+  }
+  .qc-tagline {
+    grid-area: tagline;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .qc-tags {
+    display: none;
+  }
+  .qc-foot {
+    grid-area: foot;
+    margin-top: 6px;
+    padding-top: 0;
+    border-top: 0;
+    gap: 10px;
+  }
+  .qc-best {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 720px) {
+  .region-chips {
+    flex-wrap: nowrap;
+    width: calc(100% + 28px);
+    margin: 0 -14px;
+    padding: 2px 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .region-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .region-chip {
+    flex: none;
+  }
 }

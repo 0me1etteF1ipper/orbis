@@ -50,8 +50,10 @@
 .is-interactive .country:not(.is-out) {
   cursor: pointer;
 }
-.is-interactive .country:not(.is-out):hover {
-  fill: var(--land-hover);
+@media (hover: hover) {
+  .is-interactive .country:not(.is-out):hover {
+    fill: var(--land-hover);
+  }
 }
 .country.is-out {
   fill: var(--land-out);
@@ -91,11 +93,13 @@
 .country.flash-good {
   fill: var(--m-correct) !important;
 }
-.is-interactive .country.is-correct:not(.is-out):hover {
-  fill: color-mix(in srgb, var(--m-correct) 82%, white);
-}
-.is-interactive .country.is-missed:not(.is-out):hover {
-  fill: color-mix(in srgb, var(--m-missed) 82%, white);
+@media (hover: hover) {
+  .is-interactive .country.is-correct:not(.is-out):hover {
+    fill: color-mix(in srgb, var(--m-correct) 82%, white);
+  }
+  .is-interactive .country.is-missed:not(.is-out):hover {
+    fill: color-mix(in srgb, var(--m-missed) 82%, white);
+  }
 }
 
 @keyframes target-glow {
@@ -130,9 +134,11 @@
 .is-interactive .tiny:not(.is-out) {
   cursor: pointer;
 }
-.is-interactive .tiny:not(.is-out):hover .tiny-dot {
-  fill: var(--land-hover);
-  stroke: var(--text);
+@media (hover: hover) {
+  .is-interactive .tiny:not(.is-out):hover .tiny-dot {
+    fill: var(--land-hover);
+    stroke: var(--text);
+  }
 }
 .tiny.is-out .tiny-dot {
   opacity: 0.35;
@@ -287,4 +293,61 @@
 .map-ctl:hover {
   background: var(--surface-2);
   color: var(--text);
+}
+
+/* --------------------------------------------------------------- phones and touch screens */
+
+@media (max-width: 720px), (pointer: coarse) {
+  .map-controls {
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+  .map-ctl {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .map-wrap {
+    border-radius: var(--radius);
+  }
+}
+/* A map that cannot be clicked is only a picture: let a finger scroll the page across it. */
+.map-wrap:not(.is-interactive):not(:has(.map-controls)) .worldmap {
+  touch-action: pan-y;
+}
+/* On touch a tooltip shows while the finger is down (the map hides it on release); make it easy to read. */
+@media (hover: none) {
+  .map-tip {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
+
+/* --------------------------------------------------------------- blank canvas (WorldMap { blank: true })
+   Nothing of the base map is drawn: only countries that have a state, and the lines added with addPath(). */
+.map-wrap.is-blank {
+  background: var(--surface);
+}
+.map-wrap.is-blank .map-sphere,
+.map-wrap.is-blank .map-graticule,
+.map-wrap.is-blank .map-territories,
+.map-wrap.is-blank .country:not(.has-state),
+.map-wrap.is-blank .tiny:not(.has-state) {
+  display: none;
+}
+
+/* Lines drawn with addPath() (borders, coastlines). Engines restyle them with their own classes. */
+.map-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.map-path-dot circle {
+  fill: var(--accent);
+  pointer-events: none;
 }

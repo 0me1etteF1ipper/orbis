@@ -43,9 +43,9 @@ starting, so we never build the same thing twice. A mode you've started but not 
 | `js/core/`, `js/map/`, `js/quiz/` | shared engine: data, map, answer matching, scoring, streaks and achievements |
 | `css/` | styles (only use the colour variables from `css/base.css` so dark/light themes work) |
 | `data/`, `assets/flags/` | generated geography data and flags (rebuild with `tools/build_data.py`) |
-| `tools/` | dev server, headless screenshots, data builder, `bundle.py` (makes the download-and-run zip) |
+| `tools/` | dev server, headless screenshots, data builders (`build_data.py`, `build_pairs.py` for Grow the Map) |
 | `docs/` | how to put the community online (`COMMUNITY.md`) and the README screenshots |
-| `.github/` | the build that publishes `Orbis.zip` on every push, and its release notes (`RELEASE_NOTES.md`) |
+| `manifest.webmanifest`, `sw.js` | the installable app (Android, Chrome/Edge on computers) and offline mode |
 
 ## Using Claude Code (optional)
 

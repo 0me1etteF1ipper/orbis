@@ -11,6 +11,7 @@
  *   session.setStatus('Attempt 2 of 3')                → small line under the HUD title
  *   session.finish({ score, total, gaveUp, missed, metric, mapStates, details })
  *   session.isPaused / session.elapsedMs / session.remainingMs
+ *   session.stopClock()              freeze the time now (e.g. while showing the final map before the results)
  *   session.onGiveUp = () => {...}   (optional override; default finishes with gaveUp)
  */
 import { h, fmtTime } from '../core/dom.js';
@@ -68,7 +69,7 @@ export class QuizSession {
 
   get elapsedMs() {
     if (!this.started) return 0;
-    return this._acc + (this.isPaused || this.finished ? 0 : performance.now() - this._t0);
+    return this._acc + (this.isPaused || this.finished || this._frozen ? 0 : performance.now() - this._t0);
   }
 
   get remainingMs() {
@@ -93,13 +94,20 @@ export class QuizSession {
   _stopClock() {
     if (this._timer) clearInterval(this._timer);
     this._timer = null;
-    if (!this.isPaused) this._acc += performance.now() - this._t0;
+    if (!this.isPaused && !this._frozen) this._acc += performance.now() - this._t0;
     this._t0 = performance.now();
+  }
+
+  /** Freeze the clock (the recorded time) now, e.g. while a quiz shows its finished or revealed map. */
+  stopClock() {
+    if (!this.started || this.finished || this._frozen) return;
+    this._stopClock();
+    this._frozen = true;
   }
 
   pause() {
     if (this.isPaused || this.finished || !this.started) return;
-    this._acc += performance.now() - this._t0;
+    if (!this._frozen) this._acc += performance.now() - this._t0;
     this.isPaused = true;
     this.stage.classList.add('is-paused');
     this._pauseEl = h('div.quiz-pause',

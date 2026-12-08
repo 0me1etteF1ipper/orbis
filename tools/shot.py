@@ -9,6 +9,8 @@ Actions run in order; repeat them as needed:
     --shot FILE.png    screenshot of the viewport (add --full before it for the full page)
     --size WxH         viewport size (default 1440x900; set before --nav)
     --allow-dir DIR    let a sandboxed (Flatpak) Chrome read DIR, e.g. to test file:// builds
+    --cdp "METHOD {json}"  call a Chrome DevTools Protocol method and print the result, e.g.
+                       --cdp Page.getInstallabilityErrors   or   --cdp 'Network.setCacheDisabled {"cacheDisabled": true}'
 
 Examples:
     python3 tools/shot.py --nav "http://localhost:8000/" --wait 800 --shot /tmp/home.png
@@ -169,6 +171,15 @@ def main(argv):
                     val = res.get("result", {}).get("value")
                     if val is not None:
                         print(json.dumps(val, ensure_ascii=False)[:4000])
+                cdp.drain(0.1)
+                i += 2
+            elif a == "--cdp":
+                method, _, params = v.partition(" ")
+                try:
+                    res = cdp.call(method, **(json.loads(params) if params.strip() else {}))
+                    print(json.dumps(res, ensure_ascii=False)[:4000])
+                except RuntimeError as e:
+                    print("[cdp error]", e)
                 cdp.drain(0.1)
                 i += 2
             elif a == "--wait":

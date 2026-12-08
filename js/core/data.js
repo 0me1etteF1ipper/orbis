@@ -54,10 +54,7 @@ export const geo = {
 
 export async function loadData() {
   if (geo.ready) return geo;
-  // The double-click build (tools/bundle.py) embeds the data as window.__ORBIS_DATA__ because
-  // browsers block fetch() on file:// pages. Dev mode (served over http) fetches the JSON files.
-  const pre = window.__ORBIS_DATA__;
-  const [meta, topo] = pre ? [pre.countries, pre.topo] : await Promise.all([
+  const [meta, topo] = await Promise.all([
     fetch('data/countries.json').then((r) => {
       if (!r.ok) throw new Error('countries.json ' + r.status);
       return r.json();
@@ -100,6 +97,72 @@ export async function loadData() {
   geo.land = topojson.feature(topo, topo.objects.land);
   geo.ready = true;
   return geo;
+}
+
+/* ------------------------------------------------------------------ border pairs (Grow the Map) */
+
+let pairsPromise = null;
+const pairGeoms = new Map();
+
+/**
+ * Every nameable border, loaded on demand from data/pairs.json (built by tools/build_pairs.py). Resolves to
+ *   { waters, waterById, waterMatcher, pairs, byKey }
+ *   waters: [{ id: 'ATL'|'PAC'|'IND'|'ARC'|'SOU'|'CAS', name: 'Atlantic Ocean', short: 'Atlantic', aliases[], seas[],
+ *              label: [lon, lat] }]  (seas = names that count as that water, e.g. "Mediterranean" → Atlantic)
+ *   pairs: [{ key: 'DEU|FRA' (land/touch) or 'FRA|~ATL' (coast/dot), a, b, kind }]
+ *     kind 'land'  : two neighbouring countries (a < b), drawn as their shared border line
+ *     kind 'touch' : neighbours whose border is too small to draw (Spain–Morocco, Botswana–Zambia): a point
+ *     kind 'coast' : a = country, b = water id: that country's coastline on that water
+ *     kind 'dot'   : a coastal country with no drawable coast (Tuvalu): a point
+ *   waterMatcher: a Matcher over water names, aliases and seas (ids 'ATL'…).
+ * Use pairGeometry(pair) for the GeoJSON geometry to draw (MultiLineString, or Point for touch/dot).
+ */
+export function loadPairs() {
+  if (!pairsPromise) {
+    pairsPromise = fetch('data/pairs.json')
+      .then((r) => {
+        if (!r.ok) throw new Error('pairs.json ' + r.status);
+        return r.json();
+      })
+      .then((raw) => {
+        const waterMatcher = new Matcher();
+        for (const w of raw.waters) waterMatcher.add(w.id, [w.name, w.short, ...w.aliases, ...w.seas], w.name);
+        const pairs = [];
+        // Water ids can equal country ids ('IND' = India and the Indian Ocean), so coast keys mark the water: 'BGD|~IND'.
+        const add = (a, b, kind, extra) => pairs.push({ key: kind === 'coast' || kind === 'dot' ? `${a}|~${b}` : `${a}|${b}`, a, b, kind, ...extra });
+        for (const [a, b, arcs] of raw.land) add(a, b, 'land', { arcs });
+        for (const [a, b, point] of raw.touch) add(a, b, 'touch', { point });
+        for (const [a, w, ranges] of raw.coast) add(a, w, 'coast', { ranges });
+        for (const [a, w, point] of raw.dot) add(a, w, 'dot', { point });
+        return {
+          waters: raw.waters,
+          waterById: new Map(raw.waters.map((w) => [w.id, w])),
+          waterMatcher,
+          pairs,
+          byKey: new Map(pairs.map((p) => [p.key, p])),
+        };
+      })
+      .catch((err) => {
+        pairsPromise = null;
+        throw err;
+      });
+  }
+  return pairsPromise;
+}
+
+/** GeoJSON geometry of a pair from loadPairs(): the border or coastline as a MultiLineString, or a Point. */
+export function pairGeometry(pair) {
+  if (pairGeoms.has(pair.key)) return pairGeoms.get(pair.key);
+  let g;
+  if (pair.point) g = { type: 'Point', coordinates: pair.point };
+  else if (pair.arcs) g = topojson.feature(geo.topo, { type: 'MultiLineString', arcs: pair.arcs.map((i) => [i]) }).geometry;
+  else {
+    const lines = pair.ranges.map(([arc, i0, i1]) =>
+      topojson.feature(geo.topo, { type: 'LineString', arcs: [arc] }).geometry.coordinates.slice(i0, i1 + 1));
+    g = { type: 'MultiLineString', coordinates: lines.filter((l) => l.length > 1) };
+  }
+  pairGeoms.set(pair.key, g);
+  return g;
 }
 
 /* ------------------------------------------------------------------ lookups */

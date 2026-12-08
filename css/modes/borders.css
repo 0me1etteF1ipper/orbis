@@ -185,7 +185,7 @@
   border: 1px solid var(--border);
 }
 .borders-stat-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -328,7 +328,7 @@
 
 @media (max-width: 960px) {
   .borders {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 12px;
   }
@@ -382,4 +382,10 @@
   .borders-log {
     overflow: visible;
   }
+}
+
+
+/* Single-column grids: the implicit track must be able to shrink below its content (no sideways overflow on phones). */
+.borders-stat {
+  grid-auto-columns: minmax(0, 1fr);
 }

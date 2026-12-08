@@ -1,0 +1,41 @@
+/* Install the app: the home banner (shown when the browser offers installation) */
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  animation: fade-up 0.45s ease both;
+}
+.install-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.install-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.install-text span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.install-actions {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .install-banner {
+    flex-wrap: wrap;
+  }
+  .install-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
