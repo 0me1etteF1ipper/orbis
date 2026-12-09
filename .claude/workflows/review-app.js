@@ -1,6 +1,6 @@
 export const meta = {
   name: 'review-app',
-  description: 'Parallel audit of Orbis (code correctness, UX/visual design, geography data, runtime QA) merged into one prioritised report',
+  description: 'Parallel audit of Borderline Curious (code correctness, UX/visual design, geography data, runtime QA) merged into one prioritised report',
   whenToUse: 'Before showing the app to anyone or after a batch of changes. Optional args: { focus: "e.g. the flags quiz" }',
   phases: [
     { title: 'Audit', detail: 'code-reviewer (opus), ui-designer (sonnet), data-curator (haiku), qa-tester (sonnet) in parallel' },
@@ -54,7 +54,7 @@ const QA = {
   required: ['summary', 'bugs'],
 }
 
-const focus = (typeof args === 'string' ? args : args && args.focus) || 'the whole Orbis app'
+const focus = (typeof args === 'string' ? args : args && args.focus) || 'the whole Borderline Curious app'
 const server = 'A dev server may already be running at http://localhost:8765. If not, start your own with python3 tools/serve.py on a free port and kill it when done.'
 
 phase('Audit')

@@ -1,6 +1,6 @@
 export const meta = {
   name: 'ship-feature',
-  description: 'Ship one Orbis feature: geo-builder builds it, code-reviewer reviews, builder fixes, qa-tester play-tests, builder polishes',
+  description: 'Ship one Borderline Curious feature: geo-builder builds it, code-reviewer reviews, builder fixes, qa-tester play-tests, builder polishes',
   whenToUse: 'Adding or reworking a quiz mode, screen or mechanic. args: { feature: "what to build (spec)", files: ["js/quizzes/x.js", "css/modes/x.css"], builder: "geo-builder" | "ui-designer", fixMinor: true }',
   phases: [
     { title: 'Build', detail: 'geo-builder (opus) implements to spec and self-verifies' },
@@ -70,13 +70,13 @@ const server = 'A dev server may already be running at http://localhost:8765. If
 
 phase('Build')
 const build = await agent(
-  `Implement this Orbis feature end-to-end.\n\nFEATURE:\n${input.feature}\n\n${own}\n${server}\nFollow CLAUDE.md (spec, conventions, engine contract). Verify with tools/shot.py: zero console errors, 1440x900 + 390x844 screenshots, a full play-through including give up and the results screen.`,
+  `Implement this Borderline Curious feature end-to-end.\n\nFEATURE:\n${input.feature}\n\n${own}\n${server}\nFollow CLAUDE.md (spec, conventions, engine contract). Verify with tools/shot.py: zero console errors, 1440x900 + 390x844 screenshots, a full play-through including give up and the results screen.`,
   { agentType: builder, label: 'build', phase: 'Build' },
 )
 
 phase('Review')
 const review = await agent(
-  `Review this freshly built Orbis feature. Read the code paths, verify every claim, and return only substantiated findings.\n\nFEATURE:\n${input.feature}\nFILES: ${files.join(', ') || '(see builder report)'}\n${server}\n\nBUILDER REPORT:\n${build}`,
+  `Review this freshly built Borderline Curious feature. Read the code paths, verify every claim, and return only substantiated findings.\n\nFEATURE:\n${input.feature}\nFILES: ${files.join(', ') || '(see builder report)'}\n${server}\n\nBUILDER REPORT:\n${build}`,
   { agentType: 'code-reviewer', schema: FINDINGS, label: 'review', phase: 'Review' },
 )
 
@@ -91,7 +91,7 @@ if (review && review.findings && review.findings.length) {
 
 phase('QA')
 const qa = await agent(
-  `Play-test this Orbis feature like a real learner (headless via tools/shot.py) and report reproducible bugs. Do not edit files.\n\nFEATURE:\n${input.feature}\nFILES: ${files.join(', ')}\n${server}`,
+  `Play-test this Borderline Curious feature like a real learner (headless via tools/shot.py) and report reproducible bugs. Do not edit files.\n\nFEATURE:\n${input.feature}\nFILES: ${files.join(', ')}\n${server}`,
   { agentType: 'qa-tester', schema: QA, label: 'qa', phase: 'QA' },
 )
 

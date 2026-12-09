@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Orbis: Geography Trainer",
-  "short_name": "Orbis",
+  "name": "Borderline Curious: Geography Trainer",
+  "short_name": "Borderline",
   "description": "Learn the world, one country at a time: map, flag, capital and border quizzes with spaced repetition and an atlas. Works offline.",
   "lang": "en",
   "start_url": "./",
@@ -91,7 +91,7 @@
       "sizes": "1280x800",
       "type": "image/webp",
       "form_factor": "wide",
-      "label": "Orbis on a computer"
+      "label": "Borderline Curious on a computer"
     }
   ]
 }

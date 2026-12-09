@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/icons/icon-192.png" width="96" alt="Orbis logo">
+<img src="assets/icons/icon-192.png" width="96" alt="Borderline Curious logo">
 
-# Orbis
+# Borderline Curious
 
 ### Learn the world, one country at a time.
 
@@ -11,13 +11,13 @@ Free, no account, works offline. Play in your browser or install it on Android.
 
 <br>
 
-**[▶&nbsp; Play now](https://0me1ettef1ipper.github.io/orbis/)** &nbsp;&nbsp;·&nbsp;&nbsp;
+**[▶&nbsp; Play now](https://0me1ettef1ipper.github.io/borderline-curious/)** &nbsp;&nbsp;·&nbsp;&nbsp;
 **[Install on Android](#install-it-on-android)** &nbsp;&nbsp;·&nbsp;&nbsp;
 **[What's inside](#whats-inside)**
 
 <br>
 
-<img src="docs/screenshots/hero.webp" width="100%" alt="Orbis in a browser window and on two phones: the home screen, Grow the Map and a flags quiz">
+<img src="docs/screenshots/hero.webp" width="100%" alt="Borderline Curious in a browser window and on two phones: the home screen, Grow the Map and a flags quiz">
 
 </div>
 
@@ -25,11 +25,11 @@ Free, no account, works offline. Play in your browser or install it on Android.
 
 ## Install it on Android
 
-1. Open **[0me1ettef1ipper.github.io/orbis](https://0me1ettef1ipper.github.io/orbis/)** in **Chrome** on your phone.
-2. Tap **Install** on the "Get the Orbis app" banner, or open Chrome's menu **⋮** and tap **Install app**.
-3. Orbis now sits with your other apps. It opens full screen, works offline and updates itself.
+1. Open **[0me1ettef1ipper.github.io/borderline-curious](https://0me1ettef1ipper.github.io/borderline-curious/)** in **Chrome** on your phone.
+2. Tap **Install** on the "Get the Borderline Curious app" banner, or open Chrome's menu **⋮** and tap **Install app**.
+3. Borderline Curious now sits with your other apps. It opens full screen, works offline and updates itself.
 
-<img src="docs/screenshots/phones.webp" width="100%" alt="Orbis on Android: home, Grow the Map, a flags quiz and the atlas">
+<img src="docs/screenshots/phones.webp" width="100%" alt="Borderline Curious on Android: home, Grow the Map, a flags quiz and the atlas">
 
 **On a computer**, just play at the link above. In Chrome or Edge you can install it as an app too: click the
 install icon at the right end of the address bar.
@@ -105,8 +105,8 @@ Palestine, Kosovo and Taiwan.
 ## Run from source
 
 ```bash
-git clone https://github.com/0me1etteF1ipper/orbis.git
-cd orbis
+git clone https://github.com/0me1etteF1ipper/borderline-curious.git
+cd borderline-curious
 python3 tools/serve.py          # then open http://localhost:8000
 ```
 

@@ -1,7 +1,7 @@
 /**
- * Orbis service worker: lets the installed app (and the website) work offline.
+ * Borderline Curious service worker: lets the installed app (and the website) work offline.
  *
- * Network first for Orbis's own files (revalidated with the server, so a new version on GitHub Pages shows up as
+ * Network first for Borderline Curious's own files (revalidated with the server, so a new version on GitHub Pages shows up as
  * soon as you're online, never a mix of old and new files);
  * every response is also saved in the cache, which is used when there's no connection. Google Fonts are served
  * from the cache first and refreshed in the background. js/core/install.js registers this file and fetches all

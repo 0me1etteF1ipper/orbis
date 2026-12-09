@@ -1,11 +1,17 @@
-# Orbis: gamified geography trainer
+# Borderline Curious: gamified geography trainer
 
 A JetPunk-style geography quiz app, rebuilt to be more interactive, more gamified, and designed for **learning**
 (spaced repetition, instant feedback, review maps, an Atlas study mode). Vanilla JS ES modules, **no build step,
 no Node**, no frameworks. d3 v7.9.0 + topojson-client v3.1.0 are vendored in `vendor/` and loaded as globals by `index.html`
-(no CDN). Orbis ships as the website on GitHub Pages and as an **installable app (PWA)**: Chrome on Android
+(no CDN). Borderline Curious ships as the website on GitHub Pages and as an **installable app (PWA)**: Chrome on Android
 installs it to the home screen, Chrome/Edge on computers install it as a desktop app, and a service worker makes it
 work offline. There is no iOS app and no desktop download (both decided by the user).
+
+The game was called **Orbis** until 2026-12-09 (repo `orbis`, site `…github.io/orbis/`). The lowercase `orbis`
+that is left is deliberate and must stay: the localStorage keys (`orbis.v1`, `orbis.community.v1`,
+`orbis.installDismissed`) hold players' progress, and they carried over to the new path because storage is per
+origin, not per path; the service worker cache `orbis-v1` is shared the same way. On phones the installed app shows
+its `short_name`, "Borderline".
 
 ## Run & verify
 
@@ -27,7 +33,7 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 - Data rebuild (only the data-curator agent): `python3 -I tools/build_data.py --build <raw_dir> .`.
   `--fetch <new_empty_dir>` downloads the raw sources.
 - Installable app / offline: `manifest.webmanifest` (name, icons in `assets/icons/`, shortcuts), `sw.js` (network
-  first for Orbis's own files so new pushes show up online; everything it serves is cached for offline; Google Fonts
+  first for Borderline Curious's own files so new pushes show up online; everything it serves is cached for offline; Google Fonts
   cache first) and `js/core/install.js` (registers the worker; after boot it re-fetches everything the page loaded
   plus every screen and quiz mode, and caches data + flags once; `canInstall()`, `promptInstall()`,
   `isInstalled()` for the Install button on home and in Settings). New screens/modes are picked up automatically
@@ -38,8 +44,8 @@ python3 tools/shot.py --nav "http://localhost:8000/#/play/flags?region=europe" -
 
 ## Git & collaboration
 
-- Repo: `github.com/0me1etteF1ipper/orbis`. Two humans push directly to `main`, and every push auto-deploys to
-  GitHub Pages (https://0me1ettef1ipper.github.io/orbis/). See CONTRIBUTING.md.
+- Repo: `github.com/0me1etteF1ipper/borderline-curious`. Two humans push directly to `main`, and every push auto-deploys to
+  GitHub Pages (https://0me1ettef1ipper.github.io/borderline-curious/). See CONTRIBUTING.md.
 - Agents never push, force-push or rewrite history unless the user asks. Before committing, `git pull --rebase`.
   Keep commits small and descriptive.
 

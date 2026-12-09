@@ -127,7 +127,7 @@ export function mountHome(root) {
 
   // ---------- install the app (offered by Chrome on Android, Chrome/Edge on computers)
   const installSlot = h('div.install-slot');
-  const DISMISS = 'orbis.installDismissed';
+  const DISMISS = 'orbis.installDismissed'; // storage key keeps the old name so earlier dismissals still count
   const dismissed = () => {
     try {
       return localStorage.getItem(DISMISS) === '1';
@@ -136,14 +136,14 @@ export function mountHome(root) {
     }
   };
   const renderInstall = () => {
-    installSlot.replaceChildren(...(canInstall() && !dismissed() ? [h('section.install-banner', { 'aria-label': 'Install the Orbis app' },
+    installSlot.replaceChildren(...(canInstall() && !dismissed() ? [h('section.install-banner', { 'aria-label': 'Install the Borderline Curious app' },
       h('img.install-icon', { src: 'assets/icons/icon-192.png', alt: '' }),
-      h('div.install-text', h('b', 'Get the Orbis app'), h('span', 'Its own icon, full screen, and it works offline.')),
+      h('div.install-text', h('b', 'Get the Borderline Curious app'), h('span', 'Its own icon, full screen, and it works offline.')),
       h('div.install-actions',
         h('button.btn.btn-primary.btn-sm', {
           type: 'button',
           onclick: async () => {
-            if ((await promptInstall()) === 'accepted') toast({ msg: 'Orbis is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
+            if ((await promptInstall()) === 'accepted') toast({ msg: 'Borderline Curious is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
           },
         }, icon('plus', { size: 15 }), 'Install'),
         h('button.btn.btn-ghost.btn-sm', {

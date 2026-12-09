@@ -656,7 +656,7 @@ export class LocalBackend {
 
   /** Needs the community server: other players' inboxes do not live on this device. */
   async startConversation() {
-    throw new CommunityError('offline', 'Direct messages go live when Orbis is connected to a community server.');
+    throw new CommunityError('offline', 'Direct messages go live when Borderline Curious is connected to a community server.');
   }
 
   async listMessages(conversationId) {

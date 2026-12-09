@@ -223,7 +223,7 @@ export function reportDialog(kind, targetId, what = 'this') {
           backend.report({ kind, targetId, reason, note: note.value })
             .then((r) => toast({
               title: 'Thanks for flagging it',
-              msg: r.delivered ? 'A moderator will take a look.' : 'Saved on this device. Reports reach moderators once Orbis is connected to a community server.',
+              msg: r.delivered ? 'A moderator will take a look.' : 'Saved on this device. Reports reach moderators once Borderline Curious is connected to a community server.',
               icon: 'check', kind: 'good',
             }))
             .catch((e) => showError(e, 'Could not send the report'));
@@ -612,9 +612,9 @@ export async function mount(root, params) {
             h('div.uq-hero-top',
               h(`div.hud-icon.uq-hero-icon.hue-${q.hue}`, icon(q.icon, { size: 24 })),
               h('div.uq-hero-text',
-                h('div.card-kicker', 'Orbis quiz'),
+                h('div.card-kicker', 'Borderline Curious quiz'),
                 h('h1.uq-title', q.title),
-                h('div.uq-author.muted', 'Made by the Orbis team'))),
+                h('div.uq-author.muted', 'Made by the Borderline Curious team'))),
             h('p.uq-desc', q.tagline),
             h('div.uq-actions', playBtn),
             h('dl.uq-stats',
@@ -661,7 +661,7 @@ export async function mount(root, params) {
     const { hero, mapCard, answers } = quizBody(quiz, { shared: true, me, mapsOut: maps, onSave: saveSlot });
     root.replaceChildren(h('div.page.uq-page',
       backLink(),
-      quiz.dropped ? h('div.uq-banner', icon('info', { size: 16 }), `${countLabel(quiz.dropped, 'country', 'countries')} in this link are not in Orbis's atlas and were left out.`) : null,
+      quiz.dropped ? h('div.uq-banner', icon('info', { size: 16 }), `${countLabel(quiz.dropped, 'country', 'countries')} in this link are not in Borderline Curious's atlas and were left out.`) : null,
       h('div.uq-layout',
         h('div.uq-main', hero, answers),
         h('aside.uq-side', mapCard,
@@ -669,7 +669,7 @@ export async function mount(root, params) {
             h('div.card-kicker', icon('users', { size: 14 }), 'Comments and ratings'),
             h('p.small.muted', backend.isOnline
               ? 'Save this quiz to rate it and join the discussion.'
-              : 'Comments and ratings on shared quizzes go live when Orbis is connected to a community server (see docs/COMMUNITY.md). Until then, save it and share it on with a link.'))))));
+              : 'Comments and ratings on shared quizzes go live when Borderline Curious is connected to a community server (see docs/COMMUNITY.md). Until then, save it and share it on with a link.'))))));
     cleanups.push(startClock(root));
     return ctl;
   }

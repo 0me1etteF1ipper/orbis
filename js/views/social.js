@@ -31,7 +31,7 @@ const TABS = [
   { key: 'profile', label: 'Profile', icon: 'sparkles' },
 ];
 
-const OFFLINE_DM = 'Messages go live when Orbis is connected to a community server (see docs/COMMUNITY.md). Until then, share quizzes with a link.';
+const OFFLINE_DM = 'Messages go live when Borderline Curious is connected to a community server (see docs/COMMUNITY.md). Until then, share quizzes with a link.';
 
 /* ------------------------------------------------------------------ small pieces */
 
@@ -98,7 +98,7 @@ async function renderDiscover(panel, ctx) {
       listBox.replaceChildren(query
         ? emptyState('search', `No quizzes match “${query.trim()}”`, 'Try a country name, a continent or fewer words.')
         : emptyState('users', 'No community quizzes yet',
-            backend.isOnline ? 'Be the first to publish one!' : 'Quizzes you make or save from a link show up here. When Orbis connects to a community server, everyone’s quizzes will too.',
+            backend.isOnline ? 'Be the first to publish one!' : 'Quizzes you make or save from a link show up here. When Borderline Curious connects to a community server, everyone’s quizzes will too.',
             h('a.btn.btn-primary', { href: '#/create' }, icon('plus', { size: 16 }), 'Make the first one')));
       return;
     }
@@ -125,7 +125,7 @@ async function renderDiscover(panel, ctx) {
     listBox,
     h('section.social-classics',
       h('h2.social-h2', icon('lightbulb', { size: 18 }), 'Talk about the classics'),
-      h('p.muted.small', 'Every Orbis quiz has its own discussion. Swap memory tricks and tips.'),
+      h('p.muted.small', 'Every Borderline Curious quiz has its own discussion. Swap memory tricks and tips.'),
       h('div.social-classics-list', classics.map((q, i) => h('a.social-classic', { href: `#/quiz/builtin:${q.id}` },
         h(`span.hud-icon.social-classic-icon.hue-${q.hue}`, icon(q.icon, { size: 16 })),
         h('span.social-classic-name', q.title),
@@ -535,7 +535,7 @@ async function renderMessages(panel, ctx, id) {
           },
         }, icon('lock', { size: 14 }), 'Block')),
       log,
-      backend.isOnline ? null : h('p.tiny-text.muted.social-thread-note', 'Offline: new messages stay on this device until Orbis is connected to a community server.'),
+      backend.isOnline ? null : h('p.tiny-text.muted.social-thread-note', 'Offline: new messages stay on this device until Borderline Curious is connected to a community server.'),
       form);
     setTimeout(() => {
       log.scrollTop = log.scrollHeight;
@@ -653,7 +653,7 @@ async function renderProfile(panel, ctx) {
           }, 'Unblock'))))
       : h('p.small.muted', 'You have not blocked anyone.'));
   const device = h('p.small.muted.social-device', icon('info', { size: 14 }),
-    h('span', backend.isOnline ? 'Your profile is visible to other players.' : 'Your profile lives on this device. It becomes visible to others once Orbis is connected to a community server.'));
+    h('span', backend.isOnline ? 'Your profile is visible to other players.' : 'Your profile lives on this device. It becomes visible to others once Borderline Curious is connected to a community server.'));
   panel.replaceChildren(h('div.social-profile', h('div.social-profile-main', form, device), h('div.social-profile-side', learning, community, blockedCard)));
 }
 
@@ -705,7 +705,7 @@ export async function mount(root, params) {
   root.replaceChildren(h('div.page.social-page',
     h('header.social-head', hello,
       backend.isOnline ? null : h('div.social-mode', { role: 'note' }, h('span.social-mode-dot', { 'aria-hidden': 'true' }),
-        h('span', h('b', 'Local mode. '), 'Your quizzes, groups and comments are saved on this device. Share quizzes with a link; messages and other people’s groups arrive when Orbis connects to a community server.'))),
+        h('span', h('b', 'Local mode. '), 'Your quizzes, groups and comments are saved on this device. Share quizzes with a link; messages and other people’s groups arrive when Borderline Curious connects to a community server.'))),
     tabsNav,
     panel));
   // Community data changed (here, e.g. a conversation marked read, or in another tab): refresh the badges.

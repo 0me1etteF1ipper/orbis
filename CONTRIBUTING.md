@@ -1,13 +1,13 @@
-# Working on Orbis together
+# Working on Borderline Curious together
 
 We both push to the same `main` branch. **Every push to `main` goes live** at
-https://0me1ettef1ipper.github.io/orbis/ about a minute later, so test before you push.
+https://0me1ettef1ipper.github.io/borderline-curious/ about a minute later, so test before you push.
 
 ## One-time setup
 
 1. Accept the collaborator invite (it arrives by email and in your GitHub notifications).
 2. Clone the repo, using whichever of these you like:
-   - Terminal: `git clone https://github.com/0me1etteF1ipper/orbis.git`
+   - Terminal: `git clone https://github.com/0me1etteF1ipper/borderline-curious.git`
    - VS Code: *Clone Git Repository…* and paste the URL above
    - GitHub Desktop: *File → Clone repository → URL*
 3. Run it locally: `python3 tools/serve.py`, then open http://localhost:8000.

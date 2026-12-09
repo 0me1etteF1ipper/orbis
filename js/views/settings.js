@@ -32,14 +32,14 @@ export { segmented };
 
 /** "Install the app": a button when the browser offers it, otherwise how to do it from the browser menu. */
 function installRow(row) {
-  if (isInstalled()) return row('The Orbis app', "You're using the installed app. It works offline.", h('span.chip', icon('check', { size: 14 }), 'Installed'));
+  if (isInstalled()) return row('The Borderline Curious app', "You're using the installed app. It works offline.", h('span.chip', icon('check', { size: 14 }), 'Installed'));
   const hint = 'Android: Chrome menu ⋮ → Install app. Computer: the install icon in Chrome or Edge\'s address bar.';
   if (!canInstall()) return row('Install the app', hint, null);
   const btn = h('button.btn.btn-primary.btn-sm', {
     type: 'button',
     onclick: async () => {
       const r = await promptInstall();
-      if (r === 'accepted') toast({ msg: 'Orbis is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
+      if (r === 'accepted') toast({ msg: 'Borderline Curious is installed. Find it with your other apps.', icon: 'check', kind: 'good' });
       btn.disabled = true;
     },
   }, icon('plus', { size: 15 }), 'Install');

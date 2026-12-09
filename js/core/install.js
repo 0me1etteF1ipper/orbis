@@ -1,10 +1,10 @@
 /**
- * The installable app (PWA). Orbis is installed from the browser: on Android, Chrome's "Install app" (or our
+ * The installable app (PWA). Borderline Curious is installed from the browser: on Android, Chrome's "Install app" (or our
  * Install button) adds it to the home screen and app drawer; it then opens full screen and works offline.
  * Chrome and Edge on Windows, Linux and macOS can install it as a desktop app the same way.
  *
  *   initApp({ warm })      call once at boot: registers sw.js and, once it controls the page, runs warm()
- *                          (fetch every screen and quiz mode) and caches data + flags, so all of Orbis works offline
+ *                          (fetch every screen and quiz mode) and caches data + flags, so all of Borderline Curious works offline
  *   canInstall()           the browser offered an install prompt (beforeinstallprompt) and we're not installed yet
  *   isInstalled()          running as the installed app (standalone window)
  *   promptInstall()        shows the browser's install dialog → 'accepted' | 'dismissed' | 'unavailable'
@@ -70,7 +70,7 @@ export function initApp({ warm = null } = {}) {
 
 let warming = false;
 
-/** Fetch everything Orbis may need offline. Screens and modes refresh every launch; data and flags only once. */
+/** Fetch everything Borderline Curious may need offline. Screens and modes refresh every launch; data and flags only once. */
 async function warmCache(warm) {
   if (warming || !navigator.onLine || !navigator.serviceWorker.controller) return;
   warming = true;

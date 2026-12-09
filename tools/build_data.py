@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build Orbis' geography dataset from open data sources.
+Build Borderline Curious's geography dataset from open data sources.
 
 Usage:
     python3 -I tools/build_data.py --fetch RAW_DIR          # download sources into RAW_DIR (must be empty/new)

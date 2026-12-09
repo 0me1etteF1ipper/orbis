@@ -10,9 +10,9 @@ import { openSettings } from './settings.js';
 import { FEATURES } from '../quiz/registry.js';
 
 export function mountShell(el) {
-  const brand = h('a.brand', { href: '#/', 'aria-label': 'Orbis home' },
+  const brand = h('a.brand', { href: '#/', 'aria-label': 'Borderline Curious home' },
     h('span.brand-mark', icon('globe', { size: 22, stroke: 2.2 })),
-    h('span.brand-name', 'Orbis'));
+    h('span.brand-name', 'Borderline ', h('span.grad-text', 'Curious')));
   const link = (href, ic, label, key, soon = false) => h('a.nav-link', { href, dataset: { nav: key } }, icon(ic, { size: 17 }), h('span', label), soon ? h('span.nav-soon', 'soon') : null);
   const nav = h('nav.nav', { 'aria-label': 'Main' },
     link('#/', 'compass', 'Play', 'home'),

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Local dev server for Orbis with caching disabled (so edits show up on every reload).
+Local dev server for Borderline Curious with caching disabled (so edits show up on every reload).
 
     python3 tools/serve.py            # http://localhost:8000
     python3 tools/serve.py 8765       # custom port
@@ -29,7 +29,7 @@ def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     handler = functools.partial(NoCacheHandler, directory=ROOT)
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-        print(f"Orbis running at http://localhost:{port}  (Ctrl+C to stop)")
+        print(f"Borderline Curious running at http://localhost:{port}  (Ctrl+C to stop)")
         httpd.serve_forever()
 
 

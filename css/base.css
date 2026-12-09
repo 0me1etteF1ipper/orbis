@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Orbis design tokens, reset, layout, top bar.
+   Borderline Curious design tokens, reset, layout, top bar.
    Every colour in the app must come from these tokens so both themes work.
    ========================================================================== */
 
@@ -594,6 +594,7 @@ pre.code {
   .brand-name {
     display: inline;
     font-size: 20px;
+    line-height: 1.02; /* on the narrowest phones "Borderline Curious" stacks onto two lines */
   }
   .brand {
     min-height: 44px;

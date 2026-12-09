@@ -43,7 +43,7 @@ function fatal(view, title, detail) {
 async function boot() {
   const view = document.getElementById('view');
   if (location.protocol === 'file:') {
-    fatal(view, 'Open Orbis from its website', 'Orbis runs from https://0me1ettef1ipper.github.io/orbis/ (or a local server: python3 tools/serve.py).');
+    fatal(view, 'Open Borderline Curious from its website', 'Borderline Curious runs from https://0me1ettef1ipper.github.io/borderline-curious/ (or a local server: python3 tools/serve.py).');
     return;
   }
   if (!window.d3 || !window.topojson) {

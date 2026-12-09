@@ -1,6 +1,6 @@
-# Orbis community: going live
+# Borderline Curious community: going live
 
-Orbis is a static site (GitHub Pages), so today every community feature runs on a **LocalBackend** that keeps
+Borderline Curious is a static site (GitHub Pages), so today every community feature runs on a **LocalBackend** that keeps
 its data in `localStorage` under the key `orbis.community.v1`. Quizzes, ratings, comments, groups, posts, reports
 and blocks all work on one device. Share links (`#/quiz/s.<code>`) already work everywhere, because the whole
 quiz is packed into the link.
@@ -19,13 +19,13 @@ a Postgres schema with Row Level Security (RLS), plus which `backend.js` method 
 - `js/community/backend.js` exports `backend`, an object whose methods all return Promises. Every view
   (`js/views/create.js`, `userquiz.js`, `social.js`) talks only to `backend`, never to `localStorage`.
 - `backend.mode` is `'local'` or `'online'`. `backend.isOnline` is `false` today. The views use it to choose between
-  real features and honest empty states ("Messages go live when Orbis is connected to a community server").
+  real features and honest empty states ("Messages go live when Borderline Curious is connected to a community server").
 - Errors are `CommunityError` objects with a `code`: `invalid`, `not-found`, `forbidden`, `offline`, `storage`.
   An online adapter should map HTTP/Postgres errors onto the same codes (401/403 → `forbidden`, 404 → `not-found`,
   check-constraint violations → `invalid`, network failures → `offline`).
 - Comments and ratings attach to a **target** string:
   - `quiz:<quizId>`: a user-made quiz
-  - `builtin:<quizId>`: a built-in Orbis quiz, e.g. `builtin:flags`
+  - `builtin:<quizId>`: a built-in Borderline Curious quiz, e.g. `builtin:flags`
   - `post:<postId>`: a group post
 
 ### Going live, step by step
@@ -37,7 +37,7 @@ a Postgres schema with Row Level Security (RLS), plus which `backend.js` method 
    below has RLS enabled. Never ship the `service_role` key.
 4. Write `SupabaseBackend` in `js/community/backend.js` with the same method names and return shapes as
    `LocalBackend`, set `mode = 'online'` and `isOnline = true`, and export it as `backend` when a config is present.
-   Orbis has a no-new-CDN-libraries rule, so the adapter should call Supabase's REST endpoints with plain `fetch`
+   Borderline Curious has a no-new-CDN-libraries rule, so the adapter should call Supabase's REST endpoints with plain `fetch`
    (PostgREST at `/rest/v1/...`, auth at `/auth/v1/...`, RPCs at `/rest/v1/rpc/<name>`) rather than loading
    `supabase-js`. If the team prefers `supabase-js`, agree on that first.
 5. Optional: offer "Upload my local quizzes" once a user signs in, by reading `orbis.community.v1` and calling
@@ -49,7 +49,7 @@ a Postgres schema with Row Level Security (RLS), plus which `backend.js` method 
 
 ```sql
 -- =====================================================================
--- Orbis community schema. All tables use Row Level Security.
+-- Borderline Curious community schema. All tables use Row Level Security.
 -- =====================================================================
 
 create extension if not exists pgcrypto;
